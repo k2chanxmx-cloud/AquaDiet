@@ -129,3 +129,9 @@ v1は1ユーザー用のシンプル構成です。
 
 ### Supabase更新
 既存DBでは `schema.sql` 末尾の v5.2 用 ALTER TABLE を SQL Editor で実行してください。
+
+
+## v5.3
+- あきおちゃんコメントからDB/JSON/APIの内部項目名を封印
+- daily_memo → 「今日のメモ」等の自然な表現
+- amount / unit → 「腹筋60回」「ランニング30分」等の自然な表現
