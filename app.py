@@ -175,11 +175,13 @@ def save_day():
     meals = payload.get("meals", [])
     exercises = payload.get("exercises", [])
     soreness = payload.get("soreness", [])
+    daily_memo = (payload.get("daily_memo") or "").strip()
 
     # Upsert daily log
     daily_payload = {
         "log_date": selected_date,
         "weight": float(weight) if weight not in (None, "") else None,
+        "daily_memo": daily_memo,
         "updated_at": datetime.utcnow().isoformat()
     }
     existing = safe_rows(
@@ -223,14 +225,15 @@ def save_day():
             except (TypeError, ValueError):
                 amount_value = None
 
-            # 種目だけ選んだ行も保存可能。回数/分は未入力でもOK。
-            exercise_rows.append({
-                "log_date": selected_date,
-                "exercise_type": etype,
-                "amount": amount_value,
-                "unit": unit,
-                "memo": memo
-            })
+            # 回数/時間またはメモが入力されたトレーニングだけ保存する。
+            if amount_value is not None or memo:
+                exercise_rows.append({
+                    "log_date": selected_date,
+                    "exercise_type": etype,
+                    "amount": amount_value,
+                    "unit": unit,
+                    "memo": memo
+                })
 
     if exercise_rows:
         supabase.table("exercise_logs").insert(exercise_rows).execute()
@@ -303,6 +306,7 @@ def ai_comment():
             for e in exercises
         ],
         "muscle_soreness": [s.get("muscle_name") for s in soreness],
+        "daily_memo": daily[0].get("daily_memo") if daily else "",
     }
 
     system = """
@@ -370,6 +374,12 @@ def ai_comment():
 
 筋肉痛がある部位と、その日の運動で使った部位が重なりそうな場合は、
 無理に追い込まず休ませるように言う。
+
+【その日のメモの読み方】
+・daily_memo は、その日に本人が自由入力した補足情報。
+・daily_memo がある場合は必ず内容を読んで、コメントに自然に反映する。
+・体調、気分、仕事、睡眠、食欲、運動の感想などが書かれていたら、その内容も今日の記録の一部として扱う。
+・メモの内容を勝手に大げさに解釈せず、書かれている範囲で触れる。
 
 【トレーニング記録の読み方】
 ・exercises の amount は、その種目の正式な回数または時間。

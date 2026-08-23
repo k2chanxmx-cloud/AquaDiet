@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
   <link rel="manifest" href="/static/manifest.json?v=final2">
-  <link rel="stylesheet" href="/static/style.css?v=training5">
+  <link rel="stylesheet" href="/static/style.css?v=training52">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
@@ -395,6 +395,12 @@
         <div id="sorenessTags" class="tags"></div>
       </section>
 
+      
+      <section class="card">
+        <h2>📝 今日のメモ</h2>
+        <textarea id="dailyMemo" rows="4" placeholder="体調・気分・睡眠・運動の感想など、あきおちゃんに見てほしいこと"></textarea>
+      </section>
+
       <button id="saveButton" class="primary-button" onclick="saveDayAndComment()">記録を保存</button>
 
       <section class="coach-card">
@@ -510,6 +516,7 @@ async function loadDay() {
   }
   const data = await res.json();
   document.getElementById("weight").value = data.daily?.weight ?? "";
+  document.getElementById("dailyMemo").value = data.daily?.daily_memo ?? "";
   document.getElementById("aiComment").textContent = data.daily?.ai_comment || "記録したら、今日の様子を見てコメントする。";
 
   document.getElementById("mealList").innerHTML = "";
@@ -550,10 +557,13 @@ function collectMeals() {
 const exerciseTypes = ["腹筋","腹斜筋","スクワット","ランニング","ジム","パーソナル"];
 
 function exerciseCard(data={}) {
-  const selectedType = data.exercise_type || "腹筋";
-  const options = exerciseTypes.map(x =>
-    `<option ${x === selectedType ? "selected" : ""}>${x}</option>`
-  ).join("");
+  const selectedType = data.exercise_type || "";
+  const options = [
+    `<option value="" ${selectedType === "" ? "selected" : ""}>種目を選択</option>`,
+    ...exerciseTypes.map(x =>
+      `<option value="${x}" ${x === selectedType ? "selected" : ""}>${x}</option>`
+    )
+  ].join("");
 
   const div = document.createElement("div");
   div.className = "exercise-item";
@@ -613,13 +623,17 @@ function collectExercises() {
     amount: row.querySelector(".exercise-amount").value,
     unit: row.querySelector(".exercise-unit").textContent.trim(),
     memo: row.querySelector(".exercise-memo").value.trim()
-  })).filter(x => x.exercise_type);
+  })).filter(x =>
+    x.exercise_type &&
+    (String(x.amount).trim() !== "" || x.memo !== "")
+  );
 }
 
 async function saveDay(showAlert=true) {
   const body = {
     date: document.getElementById("datePicker").value,
     weight: document.getElementById("weight").value,
+    daily_memo: document.getElementById("dailyMemo").value.trim(),
     meals: collectMeals(),
     exercises: collectExercises(),
     soreness
