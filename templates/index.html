@@ -342,6 +342,28 @@
     }
   </style>
 
+
+  <style id="save-actions-v54">
+    .save-actions{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:10px;
+      margin-bottom:16px;
+    }
+    .secondary-save-button{
+      width:100%;
+      border:1px solid #bfe4ca;
+      border-radius:18px;
+      background:#eef9f1;
+      color:#287d45;
+      font-weight:900;
+      padding:14px;
+    }
+    .save-actions .primary-button{
+      margin-bottom:0;
+    }
+  </style>
+
 </head>
 <body>
   <main class="app-shell">
@@ -401,7 +423,10 @@
         <textarea id="dailyMemo" rows="4" placeholder="体調・気分・睡眠・運動の感想など、あきおちゃんに見てほしいこと"></textarea>
       </section>
 
-      <button id="saveButton" class="primary-button" onclick="saveDayAndComment()">記録を保存</button>
+      <div class="save-actions">
+        <button id="saveOnlyButton" class="secondary-save-button" onclick="saveDayOnly()">記録だけ保存</button>
+        <button id="commentButton" class="primary-button" onclick="saveDayAndComment()">あきおちゃんにコメントしてもらう</button>
+      </div>
 
       <section class="coach-card">
         <div class="coach-visual">
@@ -650,12 +675,30 @@ async function saveDay(showAlert=true) {
   return true;
 }
 
+async function saveDayOnly() {
+  const btn = document.getElementById("saveOnlyButton");
+  btn.disabled = true;
+  btn.textContent = "保存中…";
+
+  try {
+    await saveDay(false);
+    toast("記録だけ保存しました");
+    await loadDay();
+  } catch(e) {
+    console.error(e);
+    alert("保存できませんでした。");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "記録だけ保存";
+  }
+}
+
 async function saveDayAndComment() {
-  const btn = document.getElementById("saveButton");
+  const btn = document.getElementById("commentButton");
   const bubble = document.getElementById("aiComment");
 
   btn.disabled = true;
-  btn.textContent = "保存してコメント作成中…";
+  btn.textContent = "コメント作成中…";
   bubble.textContent = "今日の記録を見てる……";
 
   try {
@@ -682,7 +725,7 @@ async function saveDayAndComment() {
     alert("保存またはAIコメント生成でエラーが発生しました。Renderのログを確認してください。");
   } finally {
     btn.disabled = false;
-    btn.textContent = "記録を保存";
+    btn.textContent = "あきおちゃんにコメントしてもらう";
   }
 }
 
