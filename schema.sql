@@ -65,3 +65,9 @@ alter table exercise_logs
 -- v5.2: その日の自由メモ
 alter table daily_logs
   add column if not exists daily_memo text;
+
+-- v5.5
+alter table exercise_logs drop constraint if exists exercise_logs_exercise_type_check;
+update exercise_logs set exercise_type = 'キックボクシングジム' where exercise_type = 'パーソナル';
+alter table exercise_logs add constraint exercise_logs_exercise_type_check
+check (exercise_type in ('腹筋','腹斜筋','スクワット','ランニング','ジム','キックボクシングジム'));

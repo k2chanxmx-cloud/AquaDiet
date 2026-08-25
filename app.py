@@ -24,7 +24,7 @@ client = OpenAI(
 ) if OPENAI_API_KEY else None
 
 MEAL_ORDER = {"朝食": 1, "昼食": 2, "夕飯": 3, "夜食": 4, "間食": 5}
-EXERCISES = ["腹筋", "腹斜筋", "スクワット", "ランニング", "ジム", "パーソナル"]
+EXERCISES = ["腹筋", "腹斜筋", "スクワット", "ランニング", "ジム", "キックボクシングジム"]
 
 
 def ensure_db():
