@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
   <link rel="manifest" href="/static/manifest.json?v=final2">
-  <link rel="stylesheet" href="/static/style.css?v=v61">
+  <link rel="stylesheet" href="/static/style.css?v=v611">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
@@ -713,9 +713,8 @@ async function loadDay() {
   const d = document.getElementById("datePicker").value;
   const res = await fetch(`/api/day/${d}`);
   if (!res.ok) {
-    console.warn("load failed");
-    document.getElementById("mealList").innerHTML = "";
-    addMeal();
+    console.error("loadDay failed:", res.status, await res.text());
+    toast("記録の読み込みに失敗しました");
     return;
   }
   const data = await res.json();

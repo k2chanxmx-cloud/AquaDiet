@@ -194,7 +194,9 @@ PFCやその他の栄養素は不要。
 
 
 def load_meals_with_items(selected_date):
-    meals = load_meals_with_items(selected_date)
+    meals = safe_rows(
+        supabase.table("meal_logs").select("*").eq("log_date", selected_date).execute()
+    )
     items = safe_rows(
         supabase.table("meal_items").select("*").eq("log_date", selected_date).execute()
     )
