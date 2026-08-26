@@ -275,3 +275,13 @@ v1は1ユーザー用のシンプル構成です。
 - カロリー日次推移
 - あきおちゃん週間コメント
 - DB追加変更なし
+
+
+## v7.0.1 PWA 分析画面修正
+- 実際にデプロイされていた index.html を基準に修正
+- graphTab を analysisTab へ正式に置換
+- 下部「分析」ボタンの data-tab を analysisTab に修正
+- switchTab() から loadAnalysis() を呼ぶよう修正
+- 今週のまとめ / 体重推移＋7日平均 / カロリー推移 / 週間AIコメントを表示
+- 重複していた exerciseDefaultUnit() も整理
+- PWAキャッシュを v701 に更新

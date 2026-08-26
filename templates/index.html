@@ -8,11 +8,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AquaDiet">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=70">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=701">
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
-  <link rel="manifest" href="/static/manifest.json?v=70">
-  <link rel="stylesheet" href="/static/style.css?v=v70">
+  <link rel="manifest" href="/static/manifest.json?v=701">
+  <link rel="stylesheet" href="/static/style.css?v=v701">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
@@ -449,10 +449,69 @@
       .food-line-2{grid-template-columns:58px 54px minmax(0,1fr)}
     }
   </style>
+  <style id="analysis-v701">
+    #analysisRange{
+      border:1px solid #d7ecdd;
+      border-radius:12px;
+      background:#fff;
+      color:#23412d;
+      padding:9px 12px;
+      font-weight:800;
+    }
+    .weekly-summary{
+      display:grid;
+      grid-template-columns:repeat(2,minmax(0,1fr));
+      gap:10px;
+    }
+    .analysis-summary-box{
+      background:#f5fbf7;
+      border:1px solid #dcefe2;
+      border-radius:16px;
+      padding:13px;
+    }
+    .analysis-summary-box span{
+      display:block;
+      color:#789080;
+      font-size:12px;
+      margin-bottom:5px;
+    }
+    .analysis-summary-box strong{
+      display:block;
+      color:#287d45;
+      font-size:17px;
+      line-height:1.45;
+    }
+    .analysis-summary-wide{
+      grid-column:1/-1;
+    }
+    .analysis-chart-wrap{
+      position:relative;
+      width:100%;
+      height:280px;
+      margin-top:12px;
+    }
+    .weekly-ai-card .primary-button{
+      width:100%;
+      margin-top:8px;
+    }
+    .weekly-comment{
+      margin-top:12px;
+      padding:16px;
+      background:#f7fbf8;
+      border:1px solid #dcefe2;
+      border-radius:17px;
+      color:#23412d;
+      line-height:1.8;
+      white-space:pre-wrap;
+    }
+    @media(max-width:480px){
+      .analysis-chart-wrap{height:235px}
+      .analysis-summary-box{padding:11px}
+      .analysis-summary-box strong{font-size:15px}
+    }
+  </style>
 
-<style id="analysis-v70">
-.weekly-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px}.summary-box{background:#f5fbf7;border:1px solid #dcefe2;border-radius:15px;padding:12px}.summary-box small{display:block;color:#789080}.summary-box strong{color:#287d45}.summary-wide{grid-column:1/-1}.chart-box{height:260px;margin-top:12px}.weekly-comment{margin-top:12px;background:#f7fbf8;border:1px solid #dcefe2;border-radius:16px;padding:15px;line-height:1.8;white-space:pre-wrap}#analysisRange{border:1px solid #d7ecdd;border-radius:12px;padding:8px;background:white}
-</style></head>
+</head>
 <body>
 <main class="app-shell">
     <span id="buildMarker" style="display:none">AquaDiet-index-v2.5</span>
@@ -545,10 +604,45 @@
       </section>
     </section>
 
-    <section id="graphTab" class="tab-panel">
+    <section id="analysisTab" class="tab-panel">
       <section class="card">
-        <h2>📈 体重グラフ</h2>
-        <canvas id="weightChart"></canvas>
+        <div class="section-head">
+          <h2>📊 分析</h2>
+          <select id="analysisRange" onchange="loadAnalysis()">
+            <option value="7">7日</option>
+            <option value="30" selected>30日</option>
+            <option value="90">3か月</option>
+            <option value="all">全期間</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>📊 今週のまとめ</h2>
+        <div id="weeklySummary" class="weekly-summary"></div>
+      </section>
+
+      <section class="card">
+        <h2>📉 体重推移</h2>
+        <p class="subtle">実測体重と7日移動平均を表示します。</p>
+        <div class="analysis-chart-wrap">
+          <canvas id="weightAnalysisChart"></canvas>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>🔥 カロリー推移</h2>
+        <p class="subtle">カロリー未記録日は0kcalとして扱いません。</p>
+        <div class="analysis-chart-wrap">
+          <canvas id="calorieAnalysisChart"></canvas>
+        </div>
+      </section>
+
+      <section class="card weekly-ai-card">
+        <h2>🌟 あきおちゃん週間コメント</h2>
+        <p class="subtle">直近7日分の体重・食事・カロリー・運動をまとめて見てもらいます。</p>
+        <button id="weeklyCommentBtn" class="primary-button" type="button" onclick="generateWeeklyComment()">今週を見てもらう</button>
+        <div id="weeklyComment" class="weekly-comment">まだ週間コメントはありません。</div>
       </section>
     </section>
   
@@ -578,7 +672,7 @@
   <nav class="bottom-nav">
     <button class="nav-btn active" data-tab="todayTab"><span>☀️</span>今日</button>
     <button class="nav-btn" data-tab="historyTab"><span>📖</span>履歴</button>
-    <button class="nav-btn" data-tab="graphTab"><span>📊</span>分析</button>
+    <button class="nav-btn" data-tab="analysisTab"><span>📊</span>分析</button>
       <button class="nav-btn" data-tab="tweetTab"><span>🐦</span>ツイート</button>
   </nav>
 
@@ -786,10 +880,6 @@ function exerciseDefaultUnit(type) {
   return ["ランニング", "ジム", "キックボクシングジム"].includes(type) ? "分" : "回";
 }
 
-function exerciseDefaultUnit(type) {
-  return ["ランニング", "ジム", "キックボクシングジム"].includes(type) ? "分" : "回";
-}
-
 function exerciseAmountPlaceholder(type) {
   return exerciseDefaultUnit(type) === "分" ? "時間" : "回数";
 }
@@ -992,25 +1082,6 @@ async function loadHistory() {
     </button>`).join("") : `<p class="subtle">まだ記録がありません。</p>`;
 }
 
-async function loadGraph() {
-  const res = await fetch("/api/weights");
-  if (!res.ok) return;
-  const rows = await res.json();
-  const ctx = document.getElementById("weightChart");
-  if (weightChart) weightChart.destroy();
-  weightChart = new Chart(ctx, {
-    type:"line",
-    data:{
-      labels:rows.map(x => x.log_date),
-      datasets:[{label:"体重 (kg)", data:rows.map(x => x.weight), tension:.3}]
-    },
-    options:{
-      responsive:true,
-      plugins:{legend:{display:false}},
-      scales:{y:{beginAtZero:false}}
-    }
-  });
-}
 
 function openDate(d) {
   // iPhone Safari/PWA対策:
@@ -1023,7 +1094,7 @@ function switchTab(tabId) {
   document.getElementById(tabId).classList.add("active");
   document.querySelectorAll(".nav-btn").forEach(x => x.classList.toggle("active", x.dataset.tab === tabId));
   if (tabId === "historyTab") loadHistory();
-  if (tabId === "graphTab") loadGraph();
+  if (tabId === "analysisTab") loadAnalysis();
   if (tabId === "tweetTab") { loadTweet(); loadTweetHistory(); }
 }
 
@@ -1147,19 +1218,162 @@ if (tweetTextEl) tweetTextEl.addEventListener("input", updateTweetCount);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/static/sw.js", {scope:"/"});
 loadDay();
 </script>
-<script id="analysis-js-v70">
-let wChart=null,cChart=null;
-const md=s=>{if(!s)return"";const p=s.split("-");return `${+p[1]}/${+p[2]}`};
-async function loadAnalysis(){
- const r=document.getElementById("analysisRange")?.value||"30",res=await fetch(`/api/analysis?days=${r}`);
- if(!res.ok){toast("分析データを読み込めませんでした");return} const d=await res.json(),w=d.week;
- const ex=(w.exercise_summary||[]).map(x=>`${x.type} ${x.amount}${x.unit}`).join(" / ")||"記録なし";
- document.getElementById("weeklySummary").innerHTML=`<div class="summary-box"><small>期間</small><strong>${md(w.start)}〜${md(w.end)}</strong></div><div class="summary-box"><small>体重変化</small><strong>${w.weight_change==null?"—":(w.weight_change>0?"+":"")+w.weight_change+" kg"}</strong></div><div class="summary-box"><small>平均カロリー</small><strong>${w.avg_calories==null?"—":w.avg_calories+" kcal"}</strong></div><div class="summary-box"><small>運動した日</small><strong>${w.exercise_days}日</strong></div><div class="summary-box summary-wide"><small>今週の運動</small><strong>${ex}</strong></div>`;
- if(wChart)wChart.destroy(); wChart=new Chart(document.getElementById("weightAnalysisChart"),{type:"line",data:{labels:d.weight_series.map(x=>md(x.date)),datasets:[{label:"体重",data:d.weight_series.map(x=>x.weight),tension:.25},{label:"7日移動平均",data:d.weight_series.map(x=>x.moving_avg_7),tension:.3,pointRadius:0,borderDash:[6,4]}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:false}}}});
- if(cChart)cChart.destroy(); cChart=new Chart(document.getElementById("calorieAnalysisChart"),{type:"line",data:{labels:d.calorie_series.map(x=>md(x.date)),datasets:[{label:"総カロリー",data:d.calorie_series.map(x=>x.calories),tension:.25}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true}}}});
+
+
+<script id="analysis-js-v701">
+let weightAnalysisChart = null;
+let calorieAnalysisChart = null;
+
+function analysisDateLabel(value) {
+  if (!value) return "";
+  const parts = String(value).split("-");
+  return `${Number(parts[1])}/${Number(parts[2])}`;
 }
-async function generateWeeklyComment(){const b=document.getElementById("weeklyCommentBtn"),box=document.getElementById("weeklyComment");b.disabled=true;b.textContent="あきおちゃん分析中…";try{const r=await fetch("/api/weekly-comment",{method:"POST"}),d=await r.json();if(!r.ok)throw 0;box.textContent=d.comment||"ノーコメント"}catch(e){box.textContent="週間コメントを作れませんでした。"}finally{b.disabled=false;b.textContent="今週を見てもらう"}}
-document.addEventListener("click",e=>{if(e.target.closest('.nav[data-tab="analysis"]'))setTimeout(loadAnalysis,50)});
+
+function analysisValue(value, suffix="") {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return "—";
+  return `${Number(value).toLocaleString("ja-JP")}${suffix}`;
+}
+
+async function loadAnalysis() {
+  const range = document.getElementById("analysisRange")?.value || "30";
+  const res = await fetch(`/api/analysis?days=${encodeURIComponent(range)}`);
+
+  if (!res.ok) {
+    console.error("analysis load failed:", res.status, await res.text());
+    toast("分析データを読み込めませんでした");
+    return;
+  }
+
+  const data = await res.json();
+  renderWeeklySummary(data.week || {});
+  renderWeightAnalysis(data.weight_series || []);
+  renderCalorieAnalysis(data.calorie_series || []);
+}
+
+function renderWeeklySummary(week) {
+  const wrap = document.getElementById("weeklySummary");
+  if (!wrap) return;
+
+  const change = week.weight_change;
+  const changeText = change == null
+    ? "—"
+    : `${Number(change) > 0 ? "+" : ""}${Number(change).toFixed(1)} kg`;
+
+  const exercises = (week.exercise_summary || [])
+    .map(x => `${escapeHtml(x.type)} ${Number(x.amount).toLocaleString("ja-JP")}${escapeHtml(x.unit)}`)
+    .join(" / ") || "記録なし";
+
+  wrap.innerHTML = `
+    <div class="analysis-summary-box">
+      <span>期間</span>
+      <strong>${analysisDateLabel(week.start)}〜${analysisDateLabel(week.end)}</strong>
+    </div>
+    <div class="analysis-summary-box">
+      <span>体重変化</span>
+      <strong>${changeText}</strong>
+    </div>
+    <div class="analysis-summary-box">
+      <span>平均カロリー</span>
+      <strong>${analysisValue(week.avg_calories, " kcal")}</strong>
+    </div>
+    <div class="analysis-summary-box">
+      <span>運動した日</span>
+      <strong>${analysisValue(week.exercise_days, "日")}</strong>
+    </div>
+    <div class="analysis-summary-box analysis-summary-wide">
+      <span>今週の運動</span>
+      <strong>${exercises}</strong>
+    </div>
+  `;
+}
+
+function renderWeightAnalysis(rows) {
+  const canvas = document.getElementById("weightAnalysisChart");
+  if (!canvas || typeof Chart === "undefined") return;
+
+  if (weightAnalysisChart) weightAnalysisChart.destroy();
+
+  weightAnalysisChart = new Chart(canvas, {
+    type: "line",
+    data: {
+      labels: rows.map(x => analysisDateLabel(x.date)),
+      datasets: [
+        {
+          label: "体重",
+          data: rows.map(x => x.weight),
+          tension: .25,
+          pointRadius: 3
+        },
+        {
+          label: "7日移動平均",
+          data: rows.map(x => x.moving_avg_7),
+          tension: .3,
+          pointRadius: 0,
+          borderDash: [6,4]
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {mode: "index", intersect: false},
+      scales: {y: {beginAtZero: false}}
+    }
+  });
+}
+
+function renderCalorieAnalysis(rows) {
+  const canvas = document.getElementById("calorieAnalysisChart");
+  if (!canvas || typeof Chart === "undefined") return;
+
+  if (calorieAnalysisChart) calorieAnalysisChart.destroy();
+
+  calorieAnalysisChart = new Chart(canvas, {
+    type: "line",
+    data: {
+      labels: rows.map(x => analysisDateLabel(x.date)),
+      datasets: [{
+        label: "総カロリー",
+        data: rows.map(x => x.calories),
+        tension: .25,
+        pointRadius: 3,
+        spanGaps: false
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {mode: "index", intersect: false},
+      scales: {y: {beginAtZero: true}}
+    }
+  });
+}
+
+async function generateWeeklyComment() {
+  const btn = document.getElementById("weeklyCommentBtn");
+  const box = document.getElementById("weeklyComment");
+
+  btn.disabled = true;
+  btn.textContent = "あきおちゃん分析中…";
+  box.textContent = "今週の記録を見てる……";
+
+  try {
+    const res = await fetch("/api/weekly-comment", {method:"POST"});
+    const data = await res.json();
+
+    if (!res.ok) throw new Error(data.error || "weekly AI error");
+
+    box.textContent = data.comment || "今日はうまく週間コメントを作れなかった。";
+  } catch (e) {
+    console.error(e);
+    box.textContent = "週間コメントを作れませんでした。少ししてからもう一度試してみてくれ。";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "今週を見てもらう";
+  }
+}
 </script>
+
 </body>
 </html>
