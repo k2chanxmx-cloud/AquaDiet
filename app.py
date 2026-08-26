@@ -60,6 +60,11 @@ def _extract_json_array(text):
     return json.loads(text[start:end + 1])
 
 
+def normalize_unit(unit):
+    unit = (unit or "g").strip()
+    return unit
+
+
 def get_food_master_map():
     rows = safe_rows(
         supabase.table("food_calorie_master")
@@ -67,34 +72,63 @@ def get_food_master_map():
         .limit(5000)
         .execute()
     )
-    return {r.get("normalized_name"): r for r in rows if r.get("normalized_name")}
+    result = {}
+    for r in rows:
+        norm = r.get("normalized_name")
+        unit = normalize_unit(r.get("unit"))
+        if norm:
+            result[(norm, unit)] = r
+    return result
 
 
-def analyze_unknown_foods(food_names):
-    """Analyze only foods not already in the calorie master, then cache them."""
+def analyze_unknown_foods(food_specs):
+    """Analyze only food+unit pairs not already cached, then cache them."""
     unique = []
     seen = set()
-    for name in food_names:
-        clean = (name or "").strip()
-        norm = normalize_food_name(clean)
-        if clean and norm not in seen:
-            seen.add(norm)
-            unique.append(clean)
+
+    for spec in food_specs:
+        name = (spec.get("food_name") or "").strip()
+        unit = normalize_unit(spec.get("unit"))
+        if not name:
+            continue
+        key = (normalize_food_name(name), unit)
+        if key not in seen:
+            seen.add(key)
+            unique.append({"food_name": name, "unit": unit})
 
     master = get_food_master_map()
-    unknown = [name for name in unique if normalize_food_name(name) not in master]
+    unknown = [
+        spec for spec in unique
+        if (normalize_food_name(spec["food_name"]), spec["unit"]) not in master
+    ]
 
     if unknown and client:
         system = """
 あなたは食品のカロリー推定だけを行うアシスタントです。
-日本で一般的に食べられる状態を基準に、入力された食品の100gあたり推定kcalを返してください。
-調理状態が食品名に書かれている場合はそれを優先してください。
-市販品・ブランド品など詳細が不明な場合は、一般的な同種食品として妥当な推定値を返してください。
-PFCやその他の栄養素は不要です。
+入力には food_name と unit が含まれます。
 
-出力は説明文なしで、必ず次のJSON配列だけにしてください。
+unit が g の場合:
+- 100gあたりの推定kcalを返す。
+
+unit が ml の場合:
+- 100mlあたりの推定kcalを返す。
+
+unit が 個 / 枚 / 本 / 杯 / 食 の場合:
+- その単位1つあたりの推定kcalを返す。
+- 一般的な1個・1枚・1本・1杯・1食として推定する。
+- 食品名にサイズや調理状態が書かれていればそれを優先する。
+
+市販品・ブランド品など詳細が不明な場合は、一般的な同種食品として妥当な推定値を返す。
+PFCやその他の栄養素は不要。
+
+出力は説明文なしで、必ず次のJSON配列だけにする。
 [
-  {"food_name":"食品名","kcal_per_100g":123.0,"note":"短い推定根拠"}
+  {
+    "food_name":"目玉焼き",
+    "unit":"個",
+    "kcal_per_unit":90.0,
+    "note":"一般的な鶏卵1個を油少量で調理した目安"
+  }
 ]
 """
         try:
@@ -103,38 +137,48 @@ PFCやその他の栄養素は不要です。
                 instructions=system,
                 input=json.dumps({"foods": unknown}, ensure_ascii=False),
                 reasoning={"effort": "minimal"},
-                max_output_tokens=1200
+                max_output_tokens=1600
             )
             rows = _extract_json_array(response.output_text)
+
             for r in rows:
                 food_name = str(r.get("food_name") or "").strip()
+                unit = normalize_unit(r.get("unit"))
                 if not food_name:
                     continue
+
                 try:
-                    kcal = float(r.get("kcal_per_100g"))
+                    kcal = float(r.get("kcal_per_unit"))
                 except (TypeError, ValueError):
                     continue
-                if kcal < 0 or kcal > 1200:
+
+                if kcal < 0 or kcal > 3000:
                     continue
 
-                norm = normalize_food_name(food_name)
-                # Prefer matching one of the original unknown names.
                 original = next(
-                    (x for x in unknown if normalize_food_name(x) == norm),
-                    food_name
+                    (
+                        x for x in unknown
+                        if normalize_food_name(x["food_name"]) == normalize_food_name(food_name)
+                        and normalize_unit(x["unit"]) == unit
+                    ),
+                    {"food_name": food_name, "unit": unit}
                 )
+
                 row = {
-                    "food_name": original,
-                    "normalized_name": normalize_food_name(original),
-                    "kcal_per_100g": round(kcal, 1),
+                    "food_name": original["food_name"],
+                    "normalized_name": normalize_food_name(original["food_name"]),
+                    "unit": unit,
+                    "kcal_per_unit": round(kcal, 1),
                     "source": "ai",
                     "ai_note": str(r.get("note") or "").strip(),
                     "updated_at": datetime.utcnow().isoformat()
                 }
+
                 existing = safe_rows(
                     supabase.table("food_calorie_master")
                     .select("id")
                     .eq("normalized_name", row["normalized_name"])
+                    .eq("unit", row["unit"])
                     .limit(1)
                     .execute()
                 )
@@ -142,6 +186,7 @@ PFCやその他の栄養素は不要です。
                     supabase.table("food_calorie_master").update(row).eq("id", existing[0]["id"]).execute()
                 else:
                     supabase.table("food_calorie_master").insert(row).execute()
+
         except Exception:
             app.logger.exception("Food calorie AI analysis failed.")
 
@@ -167,8 +212,9 @@ def load_meals_with_items(selected_date):
                 "meal_log_id": meal.get("id"),
                 "log_date": selected_date,
                 "food_name": meal.get("meal_text"),
-                "grams": None,
-                "kcal_per_100g": None,
+                "quantity": None,
+                "unit": "g",
+                "kcal_per_unit": None,
                 "item_kcal": None,
                 "legacy": True
             }]
@@ -321,15 +367,16 @@ def save_day():
     daily_memo = (payload.get("daily_memo") or "").strip()
 
     # First collect all food names so unknown items can be analyzed in one AI request.
-    food_names = []
+    food_specs = []
     for meal in meals:
         for item in meal.get("items", []) or []:
             name = (item.get("food_name") or "").strip()
-            grams = item.get("grams")
-            if name and grams not in (None, ""):
-                food_names.append(name)
+            quantity = item.get("quantity")
+            unit = normalize_unit(item.get("unit"))
+            if name and quantity not in (None, ""):
+                food_specs.append({"food_name": name, "unit": unit})
 
-    master = analyze_unknown_foods(food_names) if food_names else get_food_master_map()
+    master = analyze_unknown_foods(food_specs) if food_specs else get_food_master_map()
 
     # Upsert the daily row first. total_calories is updated after meal calculations.
     daily_payload = {
@@ -363,14 +410,16 @@ def save_day():
         valid_items = []
         for item in raw_items:
             food_name = (item.get("food_name") or "").strip()
-            grams_raw = item.get("grams")
-            try:
-                grams = float(grams_raw) if grams_raw not in (None, "") else None
-            except (TypeError, ValueError):
-                grams = None
+            quantity_raw = item.get("quantity")
+            unit = normalize_unit(item.get("unit"))
 
-            if food_name or grams is not None:
-                valid_items.append((food_name, grams))
+            try:
+                quantity = float(quantity_raw) if quantity_raw not in (None, "") else None
+            except (TypeError, ValueError):
+                quantity = None
+
+            if food_name or quantity is not None:
+                valid_items.append((food_name, quantity, unit))
 
         if not valid_items and not vomited:
             continue
@@ -390,22 +439,27 @@ def save_day():
         meal_log_id = inserted[0]["id"]
         item_rows = []
 
-        for food_name, grams in valid_items:
+        for food_name, quantity, unit in valid_items:
             norm = normalize_food_name(food_name)
-            master_row = master.get(norm)
-            kcal_per_100g = None
+            master_row = master.get((norm, unit))
+            kcal_per_unit = None
             item_kcal = None
 
             if not food_name:
                 calorie_warnings.append(f"{meal_type}: 食品名が空欄")
-            elif grams is None or grams <= 0:
-                calorie_warnings.append(f"{food_name}: g数が未入力")
+            elif quantity is None or quantity <= 0:
+                calorie_warnings.append(f"{food_name}: 量が未入力")
             elif not master_row:
-                calorie_warnings.append(f"{food_name}: カロリー分析できず")
+                calorie_warnings.append(f"{food_name}（{unit}）: カロリー分析できず")
             else:
                 try:
-                    kcal_per_100g = float(master_row.get("kcal_per_100g"))
-                    item_kcal = round(kcal_per_100g * grams / 100.0, 1)
+                    kcal_per_unit = float(master_row.get("kcal_per_unit"))
+
+                    if unit in ("g", "ml"):
+                        item_kcal = round(kcal_per_unit * quantity / 100.0, 1)
+                    else:
+                        item_kcal = round(kcal_per_unit * quantity, 1)
+
                     total_calories += item_kcal
                 except (TypeError, ValueError):
                     calorie_warnings.append(f"{food_name}: カロリー値が不正")
@@ -414,9 +468,10 @@ def save_day():
                 "meal_log_id": meal_log_id,
                 "log_date": selected_date,
                 "food_name": food_name,
-                "grams": grams,
+                "quantity": quantity,
+                "unit": unit,
                 "master_food_id": master_row.get("id") if master_row else None,
-                "kcal_per_100g": kcal_per_100g,
+                "kcal_per_unit": kcal_per_unit,
                 "item_kcal": item_kcal
             })
 
@@ -517,7 +572,8 @@ def ai_comment():
                 "items": [
                     {
                         "food_name": item.get("food_name"),
-                        "grams": item.get("grams"),
+                        "quantity": item.get("quantity"),
+                        "unit": item.get("unit"),
                         "calories": item.get("item_kcal")
                     }
                     for item in (m.get("items") or [])
@@ -561,7 +617,7 @@ def ai_comment():
 【コメント内容】
 【カロリー情報の扱い】
 ・食品ごとの calories と total_calories は、保存時に計算された推定カロリー。
-・記録されている食品名、g数、カロリー、1日の総カロリーを自然に参照してよい。
+・記録されている食品名、量、単位、カロリー、1日の総カロリーを自然に参照してよい。
 ・カロリー値は推定なので、断定的に「正確に○kcal」とは言わない。
 ・その日の記録が途中の可能性があるため、total_calories が低くても、それだけを根拠に「少なすぎる」「もっと食え」と決めつけない。
 ・PFCには触れない。

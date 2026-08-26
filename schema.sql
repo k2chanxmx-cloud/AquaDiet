@@ -102,3 +102,42 @@ create table if not exists meal_items (
 create index if not exists idx_meal_items_date on meal_items(log_date);
 create index if not exists idx_meal_items_meal on meal_items(meal_log_id);
 create index if not exists idx_food_master_normalized on food_calorie_master(normalized_name);
+
+
+-- v6.1: 食品量の単位対応
+-- food_calorie_master を「食品名 + 単位」ごとのキャッシュに変更
+alter table food_calorie_master
+  add column if not exists unit text not null default 'g';
+
+alter table food_calorie_master
+  add column if not exists kcal_per_unit numeric(10,1);
+
+update food_calorie_master
+set kcal_per_unit = kcal_per_100g
+where kcal_per_unit is null;
+
+alter table food_calorie_master
+  drop constraint if exists food_calorie_master_normalized_name_key;
+
+drop index if exists idx_food_master_normalized;
+
+create unique index if not exists idx_food_master_name_unit
+  on food_calorie_master(normalized_name, unit);
+
+-- meal_items を quantity + unit 方式へ
+alter table meal_items
+  add column if not exists quantity numeric(10,1);
+
+alter table meal_items
+  add column if not exists unit text not null default 'g';
+
+alter table meal_items
+  add column if not exists kcal_per_unit numeric(10,1);
+
+update meal_items
+set quantity = grams
+where quantity is null and grams is not null;
+
+update meal_items
+set kcal_per_unit = kcal_per_100g
+where kcal_per_unit is null and kcal_per_100g is not null;

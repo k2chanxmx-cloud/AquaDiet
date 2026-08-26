@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
   <link rel="manifest" href="/static/manifest.json?v=final2">
-  <link rel="stylesheet" href="/static/style.css?v=v6">
+  <link rel="stylesheet" href="/static/style.css?v=v61">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
@@ -378,27 +378,19 @@
     }
     .food-item-main{
       display:grid;
-      grid-template-columns:minmax(0,1fr) 92px 32px;
+      grid-template-columns:minmax(0,1fr) 78px 72px 32px;
       gap:8px;
       align-items:center;
     }
     .food-name,
-    .food-grams{
+    .food-quantity,
+    .food-unit{
       width:100%;
       border:1px solid #d7ecdd;
       background:#fff;
       border-radius:12px;
       padding:11px;
       color:#23412d;
-    }
-    .grams-wrap{
-      display:flex;
-      align-items:center;
-      gap:5px;
-    }
-    .grams-wrap span{
-      font-weight:800;
-      color:#647c6c;
     }
     .food-delete{
       width:32px;
@@ -469,10 +461,10 @@
     }
     @media(max-width:480px){
       .food-item-main{
-        grid-template-columns:minmax(0,1fr) 82px 30px;
+        grid-template-columns:minmax(0,1fr) 68px 64px 30px;
         gap:6px;
       }
-      .food-name,.food-grams{
+      .food-name,.food-quantity,.food-unit{
         padding:10px 8px;
         font-size:14px;
       }
@@ -617,32 +609,44 @@ let weightChart = null;
 function foodItemRow(data={}) {
   const row = document.createElement("div");
   row.className = "food-item-row";
+
+  const units = ["g","ml","個","枚","本","杯","食"];
+  const selectedUnit = data.unit || "g";
+  const unitOptions = units.map(u =>
+    `<option value="${u}" ${u === selectedUnit ? "selected" : ""}>${u}</option>`
+  ).join("");
+
   row.innerHTML = `
     <div class="food-item-main">
       <input
         class="food-name"
         type="text"
-        placeholder="食品名（例：十六穀米）"
+        placeholder="食品名（例：目玉焼き）"
         value="${escapeHtml(data.food_name || "")}"
       >
-      <div class="grams-wrap">
-        <input
-          class="food-grams"
-          type="number"
-          min="0"
-          step="0.1"
-          inputmode="decimal"
-          placeholder="g"
-          value="${data.grams ?? ""}"
-        >
-        <span>g</span>
-      </div>
+
+      <input
+        class="food-quantity"
+        type="number"
+        min="0"
+        step="0.1"
+        inputmode="decimal"
+        placeholder="量"
+        value="${data.quantity ?? data.grams ?? ""}"
+      >
+
+      <select class="food-unit">
+        ${unitOptions}
+      </select>
+
       <button type="button" class="food-delete" onclick="this.closest('.food-item-row').remove()">×</button>
     </div>
+
     <div class="food-kcal-preview">
       ${data.item_kcal != null ? `${Number(data.item_kcal).toFixed(1)} kcal` : "保存後にカロリー分析"}
     </div>
   `;
+
   return row;
 }
 
@@ -754,7 +758,7 @@ function renderCalorieTable(meals=[], total=0) {
       <div class="calorie-row">
         <span>
           ${escapeHtml(item.food_name)}
-          ${item.grams != null ? `<small>${Number(item.grams)}g</small>` : ""}
+          ${item.quantity != null ? `<small>${Number(item.quantity)}${escapeHtml(item.unit || "g")}</small>` : ""}
         </span>
         <strong>${item.item_kcal != null ? `${Number(item.item_kcal).toFixed(1)} kcal` : "未分析"}</strong>
       </div>
@@ -792,8 +796,9 @@ function collectMeals() {
     vomited: meal.querySelector(".meal-vomited").checked,
     items: [...meal.querySelectorAll(".food-item-row")].map(row => ({
       food_name: row.querySelector(".food-name").value.trim(),
-      grams: row.querySelector(".food-grams").value
-    })).filter(item => item.food_name || String(item.grams).trim() !== "")
+      quantity: row.querySelector(".food-quantity").value,
+      unit: row.querySelector(".food-unit").value
+    })).filter(item => item.food_name || String(item.quantity).trim() !== "")
   })).filter(meal => meal.vomited || meal.items.length);
 }
 
