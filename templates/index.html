@@ -8,11 +8,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AquaDiet">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=62">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=621">
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
-  <link rel="manifest" href="/static/manifest.json?v=62">
-  <link rel="stylesheet" href="/static/style.css?v=v614">
+  <link rel="manifest" href="/static/manifest.json?v=621">
+  <link rel="stylesheet" href="/static/style.css?v=v621">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
@@ -902,6 +902,14 @@ function exerciseDefaultUnit(type) {
   return ["ランニング", "ジム", "キックボクシングジム"].includes(type) ? "分" : "回";
 }
 
+function exerciseDefaultUnit(type) {
+  return ["ランニング", "ジム", "キックボクシングジム"].includes(type) ? "分" : "回";
+}
+
+function exerciseAmountPlaceholder(type) {
+  return exerciseDefaultUnit(type) === "分" ? "時間" : "回数";
+}
+
 function exerciseCard(data={}) {
   const selectedType = data.exercise_type || "";
   const options = [
@@ -910,6 +918,25 @@ function exerciseCard(data={}) {
       `<option value="${x}" ${x === selectedType ? "selected" : ""}>${x}</option>`
     )
   ].join("");
+
+  const defaultUnit = data.unit || exerciseDefaultUnit(selectedType);
+
+  // 旧データで「45分」「60回」がメモに入っている場合は、
+  // 回数/時間欄へ自動的に戻して表示する。
+  let displayAmount = data.amount ?? "";
+  let displayMemo = data.memo || "";
+
+  if (
+    (displayAmount === "" || displayAmount == null) &&
+    selectedType &&
+    displayMemo
+  ) {
+    const match = String(displayMemo).trim().match(/^([0-9]+(?:\.[0-9]+)?)\s*(回|分)$/);
+    if (match) {
+      displayAmount = match[1];
+      displayMemo = "";
+    }
+  }
 
   const div = document.createElement("div");
   div.className = "exercise-item";
@@ -927,18 +954,19 @@ function exerciseCard(data={}) {
         class="exercise-amount"
         type="number"
         min="0"
+        step="1"
         inputmode="numeric"
-        placeholder="${selectedType === "ランニング" ? "時間" : "回数"}"
-        value="${data.amount ?? ""}"
+        placeholder="${exerciseAmountPlaceholder(selectedType)}"
+        value="${displayAmount}"
       >
-      <span class="exercise-unit">${data.unit || exerciseDefaultUnit(selectedType)}</span>
+      <span class="exercise-unit">${defaultUnit}</span>
     </div>
 
     <input
       class="exercise-memo"
       type="text"
       placeholder="メモ（任意）"
-      value="${escapeHtml(data.memo || "")}"
+      value="${escapeHtml(displayMemo)}"
     >
   `;
 
@@ -954,13 +982,9 @@ function updateExerciseUnit(select) {
   const unit = row.querySelector(".exercise-unit");
   const amount = row.querySelector(".exercise-amount");
 
-  if (select.value === "ランニング") {
-    unit.textContent = "分";
-    amount.placeholder = "時間";
-  } else {
-    unit.textContent = "回";
-    amount.placeholder = "回数";
-  }
+  const newUnit = exerciseDefaultUnit(select.value);
+  unit.textContent = newUnit;
+  amount.placeholder = exerciseAmountPlaceholder(select.value);
 }
 
 function collectExercises() {
@@ -1239,18 +1263,6 @@ if (tweetTextEl) tweetTextEl.addEventListener("input", updateTweetCount);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/static/sw.js", {scope:"/"});
 loadDay();
 </script>
-
-<script data-exercise-unit-auto-v614>
-document.addEventListener("change", function(e) {
-  if (!e.target.classList.contains("exercise-type")) return;
-  const row = e.target.closest(".exercise-item");
-  if (!row) return;
-  const unit = row.querySelector(".exercise-unit");
-  if (unit) unit.value = exerciseDefaultUnit(e.target.value);
-});
-</script>
-
-
 <script id="pwa-mode-v62">
 (function () {
   const standalone =

@@ -158,3 +158,23 @@ alter table exercise_logs drop constraint if exists exercise_logs_exercise_type_
 alter table exercise_logs add constraint exercise_logs_exercise_type_check
 check (exercise_type in ('腹筋','腹斜筋','スクワット','ランニング','ジム','キックボクシングジム'));
 notify pgrst, 'reload schema';
+
+
+-- v6.2.1: トレーニング単位確定
+alter table exercise_logs
+  drop constraint if exists exercise_logs_exercise_type_check;
+
+alter table exercise_logs
+  add constraint exercise_logs_exercise_type_check
+  check (
+    exercise_type in (
+      '腹筋',
+      '腹斜筋',
+      'スクワット',
+      'ランニング',
+      'ジム',
+      'キックボクシングジム'
+    )
+  );
+
+notify pgrst, 'reload schema';
