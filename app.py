@@ -6,9 +6,12 @@ from datetime import date, datetime
 from flask import Flask, render_template, request, jsonify
 from supabase import create_client, Client
 from openai import OpenAI
+from zoneinfo import ZoneInfo
 
 app = Flask(__name__)
 
+
+JST = ZoneInfo("Asia/Tokyo")
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "")
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
@@ -322,7 +325,7 @@ def build_tweet_text(selected_date, weight, meals, exercises, soreness):
 
 @app.route("/")
 def index():
-    selected_date = request.args.get("date") or date.today().isoformat()
+    selected_date = request.args.get("date") or datetime.now(JST).date().isoformat()
     return render_template(
         "index.html",
         selected_date=selected_date,
