@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
   <link rel="manifest" href="/static/manifest.json?v=final2">
-  <link rel="stylesheet" href="/static/style.css?v=v611">
+  <link rel="stylesheet" href="/static/style.css?v=v613">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
@@ -467,6 +467,87 @@
       .food-name,.food-quantity,.food-unit{
         padding:10px 8px;
         font-size:14px;
+      }
+    }
+  </style>
+
+
+  <style id="food-mobile-layout-v613">
+    @media(max-width:480px){
+      /* 食品名を最優先で広く、量・単位はコンパクトに */
+      .food-item-main{
+        grid-template-columns:minmax(0,1fr) 52px 52px 34px !important;
+        gap:5px !important;
+        align-items:center !important;
+      }
+
+      .food-name{
+        min-width:0 !important;
+        width:100% !important;
+        padding:10px 11px !important;
+      }
+
+      .food-quantity{
+        width:52px !important;
+        min-width:0 !important;
+        padding:10px 5px !important;
+        text-align:center !important;
+      }
+
+      .food-unit{
+        width:52px !important;
+        min-width:0 !important;
+        padding:10px 3px !important;
+        text-align:center !important;
+      }
+
+      /* ×を丸のど真ん中へ */
+      .food-delete{
+        width:34px !important;
+        height:34px !important;
+        min-width:34px !important;
+        min-height:34px !important;
+        padding:0 !important;
+        margin:0 !important;
+        display:grid !important;
+        place-items:center !important;
+        justify-content:center !important;
+        align-items:center !important;
+        text-align:center !important;
+        line-height:1 !important;
+        font-size:18px !important;
+        font-family:Arial, sans-serif !important;
+        border-radius:50% !important;
+        box-sizing:border-box !important;
+        appearance:none !important;
+        -webkit-appearance:none !important;
+      }
+
+      .food-item-row{
+        padding:9px !important;
+      }
+
+      .food-kcal-preview{
+        margin-top:5px !important;
+      }
+    }
+
+    /* かなり細いiPhoneでも食品名を潰しすぎない */
+    @media(max-width:360px){
+      .food-item-main{
+        grid-template-columns:minmax(0,1fr) 48px 48px 32px !important;
+        gap:4px !important;
+      }
+      .food-quantity,
+      .food-unit{
+        width:48px !important;
+        font-size:13px !important;
+      }
+      .food-delete{
+        width:32px !important;
+        height:32px !important;
+        min-width:32px !important;
+        min-height:32px !important;
       }
     }
   </style>
