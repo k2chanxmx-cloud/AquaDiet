@@ -2,7 +2,7 @@
 import os
 import json
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from flask import Flask, render_template, request, jsonify
 from supabase import create_client, Client
 from openai import OpenAI
@@ -756,6 +756,98 @@ def ai_comment():
         }).execute()
 
     return jsonify({"comment": comment})
+
+
+
+@app.get("/api/analysis")
+def get_analysis():
+    days = request.args.get("days", "30")
+    try:
+        days_int = None if days == "all" else max(7, min(int(days), 3650))
+    except Exception:
+        days_int = 30
+    today_jst = datetime.now(JST).date()
+    start_date = None if days_int is None else (today_jst - timedelta(days=days_int-1)).isoformat()
+
+    dq = supabase.table("daily_logs").select("*").order("log_date")
+    iq = supabase.table("meal_items").select("*").order("log_date")
+    eq = supabase.table("exercise_logs").select("*").order("log_date")
+    if start_date:
+        dq=dq.gte("log_date",start_date); iq=iq.gte("log_date",start_date); eq=eq.gte("log_date",start_date)
+    daily=safe_rows(dq.execute()); items=safe_rows(iq.execute()); exercises=safe_rows(eq.execute())
+
+    weights={}
+    for r in daily:
+        d=str(r.get("log_date") or ""); w=r.get("weight")
+        if d and w not in (None,""):
+            try: weights[d]=float(w)
+            except Exception: pass
+
+    calories={}
+    for r in items:
+        d=str(r.get("log_date") or ""); k=r.get("item_kcal")
+        if d and k not in (None,""):
+            try: calories[d]=calories.get(d,0.0)+float(k)
+            except Exception: pass
+
+    weight_series=[]
+    for d in sorted(weights):
+        current=date.fromisoformat(d)
+        vals=[w for dd,w in weights.items() if 0 <= (current-date.fromisoformat(dd)).days <= 6]
+        weight_series.append({"date":d,"weight":round(weights[d],2),"moving_avg_7":round(sum(vals)/len(vals),2) if vals else None})
+
+    calorie_series=[{"date":d,"calories":round(calories[d],1)} for d in sorted(calories)]
+
+    monday=today_jst-timedelta(days=today_jst.weekday())
+    ws=monday.isoformat(); we=today_jst.isoformat()
+    ww=[(d,w) for d,w in sorted(weights.items()) if ws<=d<=we]
+    wc=[v for d,v in calories.items() if ws<=d<=we]
+    exsum={}; exdays=set()
+    for e in exercises:
+        d=str(e.get("log_date") or "")
+        if not (ws<=d<=we): continue
+        typ=str(e.get("exercise_type") or "").strip()
+        if not typ: continue
+        exdays.add(d)
+        unit=str(e.get("unit") or ("分" if typ in ("ランニング","ジム","キックボクシングジム") else "回"))
+        try: amount=float(e.get("amount") or 0)
+        except Exception: amount=0
+        key=(typ,unit); exsum[key]=exsum.get(key,0)+amount
+
+    return jsonify({
+      "weight_series":weight_series,
+      "calorie_series":calorie_series,
+      "week":{
+        "start":ws,"end":we,
+        "weight_change":round(ww[-1][1]-ww[0][1],2) if len(ww)>=2 else None,
+        "avg_calories":round(sum(wc)/len(wc),1) if wc else None,
+        "exercise_days":len(exdays),
+        "exercise_summary":[{"type":k[0],"unit":k[1],"amount":round(v,1)} for k,v in exsum.items()]
+      }
+    })
+
+@app.post("/api/weekly-comment")
+def weekly_comment():
+    end=datetime.now(JST).date(); start=end-timedelta(days=6)
+    ss,es=start.isoformat(),end.isoformat()
+    daily=safe_rows(supabase.table("daily_logs").select("*").gte("log_date",ss).lte("log_date",es).order("log_date").execute())
+    meals=[]
+    for n in range(7):
+        d=(start+timedelta(days=n)).isoformat()
+        m=load_meals_with_items(d)
+        if m: meals.append({"date":d,"meals":m})
+    exercises=safe_rows(supabase.table("exercise_logs").select("*").gte("log_date",ss).lte("log_date",es).order("log_date").execute())
+    payload={"period":{"start":ss,"end":es},"daily_logs":daily,"meals":meals,"exercises":exercises}
+    system="""あなたは「あきおちゃん」。AquaDietの直近7日間を俯瞰して300〜500字程度でコメントする。
+体重は単日の上下だけで断定せず1週間の傾向を見る。食事は各食品名・量・単位を実際の記録として読む。
+カロリー未記録日を0kcal扱いしない。運動は種目・回数または時間を具体的に見る。メモがあれば自然に触れる。
+DB名・カラム名・JSONなど内部仕様は絶対に口にしない。"""
+    try:
+        response=client.responses.create(model=OPENAI_MODEL,instructions=system,input=json.dumps(payload,ensure_ascii=False))
+        return jsonify({"comment":(response.output_text or "").strip()})
+    except Exception:
+        app.logger.exception("Weekly AI comment failed.")
+        return jsonify({"error":"週間コメントを作れませんでした"}),500
 
 
 @app.get("/api/tweet/<selected_date>")
