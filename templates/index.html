@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
   <link rel="manifest" href="/static/manifest.json?v=final2">
-  <link rel="stylesheet" href="/static/style.css?v=v613">
+  <link rel="stylesheet" href="/static/style.css?v=v614">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
@@ -885,6 +885,10 @@ function collectMeals() {
 
 const exerciseTypes = ["腹筋","腹斜筋","スクワット","ランニング","ジム","キックボクシングジム"];
 
+function exerciseDefaultUnit(type) {
+  return ["ランニング", "ジム", "キックボクシングジム"].includes(type) ? "分" : "回";
+}
+
 function exerciseCard(data={}) {
   const selectedType = data.exercise_type || "";
   const options = [
@@ -914,7 +918,7 @@ function exerciseCard(data={}) {
         placeholder="${selectedType === "ランニング" ? "時間" : "回数"}"
         value="${data.amount ?? ""}"
       >
-      <span class="exercise-unit">${data.unit || (selectedType === "ランニング" ? "分" : "回")}</span>
+      <span class="exercise-unit">${data.unit || exerciseDefaultUnit(selectedType)}</span>
     </div>
 
     <input
@@ -1222,5 +1226,16 @@ if (tweetTextEl) tweetTextEl.addEventListener("input", updateTweetCount);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/static/sw.js");
 loadDay();
 </script>
+
+<script data-exercise-unit-auto-v614>
+document.addEventListener("change", function(e) {
+  if (!e.target.classList.contains("exercise-type")) return;
+  const row = e.target.closest(".exercise-item");
+  if (!row) return;
+  const unit = row.querySelector(".exercise-unit");
+  if (unit) unit.value = exerciseDefaultUnit(e.target.value);
+});
+</script>
+
 </body>
 </html>

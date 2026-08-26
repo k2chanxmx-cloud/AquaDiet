@@ -151,3 +151,10 @@ alter table food_calorie_master
 
 -- 念のためschema cache更新
 notify pgrst, 'reload schema';
+
+
+-- v6.1.4: 運動種目・単位修正
+alter table exercise_logs drop constraint if exists exercise_logs_exercise_type_check;
+alter table exercise_logs add constraint exercise_logs_exercise_type_check
+check (exercise_type in ('腹筋','腹斜筋','スクワット','ランニング','ジム','キックボクシングジム'));
+notify pgrst, 'reload schema';

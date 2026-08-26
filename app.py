@@ -271,7 +271,7 @@ def build_tweet_text(selected_date, weight, meals, exercises, soreness):
         name = (e.get("exercise_type") or "").strip()
         memo = (e.get("memo") or "").strip()
         amount = e.get("amount")
-        unit = (e.get("unit") or ("分" if name == "ランニング" else "回")).strip()
+        unit = (e.get("unit") or ("分" if name in ("ランニング", "ジム", "キックボクシングジム") else "回")).strip()
         if name:
             amount_text = f"{amount}{unit}" if amount not in (None, "") else ""
             detail = "".join([
@@ -489,7 +489,7 @@ def save_day():
     for e in exercises:
         etype = e.get("exercise_type")
         amount = e.get("amount")
-        unit = (e.get("unit") or ("分" if etype == "ランニング" else "回")).strip()
+        unit = (e.get("unit") or ("分" if etype in ("ランニング", "ジム", "キックボクシングジム") else "回")).strip()
         memo = (e.get("memo") or "").strip()
 
         if etype in EXERCISES:
@@ -542,9 +542,8 @@ def ai_comment():
     daily = safe_rows(
         supabase.table("daily_logs").select("*").eq("log_date", selected_date).limit(1).execute()
     )
-    meals = safe_rows(
-        supabase.table("meal_logs").select("*").eq("log_date", selected_date).execute()
-    )
+    # AIコメントでは meal_logs だけでなく、食品ごとの meal_items まで読み込む
+    meals = load_meals_with_items(selected_date)
     exercises = safe_rows(
         supabase.table("exercise_logs").select("*").eq("log_date", selected_date).execute()
     )
@@ -621,6 +620,13 @@ def ai_comment():
 ・同じ語尾を連発しない。
 
 【コメント内容】
+【食事記録の読み方】
+・meals の items に食品が入っている場合、それが実際に記録された食事品目。
+・items に food_name がある食事を「品目の詳しい記録がない」と扱わない。
+・食品記録がある日は、コメント内で朝食・昼食などの具体的な食品名に自然に触れる。
+・meal_calories と total_calories だけを見て、食品名を無視しない。
+・旧形式の記録などで items が本当に空の場合だけ、品目の詳細が未記録として扱う。
+
 【カロリー情報の扱い】
 ・食品ごとの calories と total_calories は、保存時に計算された推定カロリー。
 ・記録されている食品名、量、単位、カロリー、1日の総カロリーを自然に参照してよい。
