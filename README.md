@@ -210,3 +210,19 @@ v1は1ユーザー用のシンプル構成です。
 - 食品名・量・単位・食品別カロリーをあきおちゃんへ渡す
 - itemsに食品があるのに「品目の記録がない」と言う問題を修正
 - 朝食・昼食などの具体的な食品名に触れるようプロンプトを強化
+
+
+## v6.2 PWA
+- ホーム画面からSafari UIなしのstandalone表示
+- iPhone用 apple-mobile-web-app 設定
+- AquaDiet専用 180 / 192 / 512px アイコン
+- Service WorkerはAPI通信を一切キャッシュしない
+- UI/静的ファイルはnetwork-first
+- standalone時だけ右上に「Safariで開く」緊急リンクを表示
+  - iOSのホーム画面Webアプリでキーボード不具合が再発した場合の逃げ道
+- iOSのキーボードを邪魔しやすいグローバルな強制focus/blurは追加していません
+
+### iPhoneへの入れ方
+1. デプロイ後、SafariでAquaDietを開く
+2. 共有 → ホーム画面に追加
+3. 既存のAquaDietアイコンがある場合は一度削除してから追加し直す

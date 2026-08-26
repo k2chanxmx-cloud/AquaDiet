@@ -1,21 +1,26 @@
 {
+  "id": "/",
   "name": "AquaDiet",
   "short_name": "AquaDiet",
-  "start_url": "/",
-  "display": "browser",
+  "description": "体重・食事・カロリー・運動を記録するAquaDiet",
+  "start_url": "/?pwa=1",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#eef9f1",
   "theme_color": "#8ed6a4",
   "icons": [
     {
       "src": "/static/icon-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "/static/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
-  ],
-  "scope": "/"
+  ]
 }

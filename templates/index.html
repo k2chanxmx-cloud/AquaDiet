@@ -4,9 +4,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="AquaDiet">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=62">
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
-  <link rel="manifest" href="/static/manifest.json?v=final2">
+  <link rel="manifest" href="/static/manifest.json?v=62">
   <link rel="stylesheet" href="/static/style.css?v=v614">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
@@ -554,6 +559,14 @@
 
 </head>
 <body>
+
+  <a id="openInSafari" href="/" target="_blank" rel="noopener"
+     style="display:none;position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:9999;
+            background:rgba(255,255,255,.92);color:#287d45;border:1px solid #cfe8d6;border-radius:999px;
+            padding:7px 10px;font-size:11px;font-weight:800;text-decoration:none;">
+    Safariで開く
+  </a>
+
   <main class="app-shell">
     <span id="buildMarker" style="display:none">AquaDiet-index-v2.5</span>
     <header class="topbar">
@@ -1223,7 +1236,7 @@ function openTweetDate(d) {
 const tweetTextEl = document.getElementById("tweetText");
 if (tweetTextEl) tweetTextEl.addEventListener("input", updateTweetCount);
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/static/sw.js");
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/static/sw.js", {scope:"/"});
 loadDay();
 </script>
 
@@ -1235,6 +1248,24 @@ document.addEventListener("change", function(e) {
   const unit = row.querySelector(".exercise-unit");
   if (unit) unit.value = exerciseDefaultUnit(e.target.value);
 });
+</script>
+
+
+<script id="pwa-mode-v62">
+(function () {
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    window.navigator.standalone === true;
+
+  if (standalone) {
+    document.documentElement.classList.add("is-standalone-pwa");
+    const escape = document.getElementById("openInSafari");
+    if (escape) escape.style.display = "block";
+  }
+
+  // Important for iOS: do not programmatically blur/focus inputs globally.
+  // The user's tap is allowed to control the software keyboard naturally.
+})();
 </script>
 
 </body>

@@ -1,22 +1,26 @@
-const CACHE = "aquadiet-full-final-v2";
+const CACHE = "aquadiet-pwa-v62";
 
-const ASSETS = [
+const STATIC_ASSETS = [
   "/static/style.css",
-  "/static/character.webp"
+  "/static/character.webp",
+  "/static/icon-192.png",
+  "/static/icon-512.png",
+  "/static/apple-touch-icon.png",
+  "/static/manifest.json"
 ];
 
 self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE).then(cache => cache.addAll(ASSETS))
+    caches.open(CACHE).then(cache => cache.addAll(STATIC_ASSETS))
   );
   self.skipWaiting();
 });
 
 self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then(cacheNames =>
+    caches.keys().then(names =>
       Promise.all(
-        cacheNames
+        names
           .filter(name => name !== CACHE)
           .map(name => caches.delete(name))
       )
@@ -26,29 +30,34 @@ self.addEventListener("activate", event => {
 });
 
 self.addEventListener("fetch", event => {
+  const request = event.request;
+
+  // Never intercept API requests or non-GET requests.
   if (
-    event.request.method !== "GET" ||
-    event.request.url.includes("/api/")
+    request.method !== "GET" ||
+    request.url.includes("/api/")
   ) {
     return;
   }
 
-  if (event.request.mode === "navigate") {
+  // Always prefer the network for pages, so deployed UI changes appear quickly.
+  if (request.mode === "navigate") {
     event.respondWith(
-      fetch(event.request).catch(() => caches.match(event.request))
+      fetch(request).catch(() => caches.match("/"))
     );
     return;
   }
 
+  // Static files: network first, cache fallback.
   event.respondWith(
-    fetch(event.request)
+    fetch(request)
       .then(response => {
         if (response && response.ok) {
           const clone = response.clone();
-          caches.open(CACHE).then(cache => cache.put(event.request, clone));
+          caches.open(CACHE).then(cache => cache.put(request, clone));
         }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(() => caches.match(request))
   );
 });
