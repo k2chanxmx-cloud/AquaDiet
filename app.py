@@ -174,6 +174,10 @@ PFCやその他の栄養素は不要。
                     "updated_at": datetime.utcnow().isoformat()
                 }
 
+                # v6互換: g単位だけは旧カラムにも同じ100g基準値を保持
+                if unit == "g":
+                    row["kcal_per_100g"] = round(kcal, 1)
+
                 existing = safe_rows(
                     supabase.table("food_calorie_master")
                     .select("id")
@@ -188,7 +192,7 @@ PFCやその他の栄養素は不要。
                     supabase.table("food_calorie_master").insert(row).execute()
 
         except Exception:
-            app.logger.exception("Food calorie AI analysis failed.")
+            app.logger.exception("Food calorie AI analysis failed. foods=%r", unknown)
 
     return get_food_master_map()
 

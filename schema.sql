@@ -141,3 +141,13 @@ where quantity is null and grams is not null;
 update meal_items
 set kcal_per_unit = kcal_per_100g
 where kcal_per_unit is null and kcal_per_100g is not null;
+
+
+-- v6.1.2: カロリーマスタ互換修正
+-- v6では kcal_per_100g が NOT NULL だったため、
+-- 「個」「枚」など100g基準ではない単位を保存できるようNULL許可へ変更
+alter table food_calorie_master
+  alter column kcal_per_100g drop not null;
+
+-- 念のためschema cache更新
+notify pgrst, 'reload schema';
