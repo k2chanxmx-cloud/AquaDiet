@@ -1,6 +1,7 @@
 
 import os
 import json
+import re
 from datetime import date, datetime
 from flask import Flask, render_template, request, jsonify
 from supabase import create_client, Client
@@ -41,6 +42,146 @@ def _shorten(text, limit):
     return text if len(text) <= limit else text[:max(0, limit - 1)] + "…"
 
 
+def normalize_food_name(name):
+    name = (name or "").strip()
+    name = re.sub(r"\s+", " ", name)
+    return name.casefold()
+
+
+def _extract_json_array(text):
+    text = (text or "").strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```(?:json)?\s*", "", text)
+        text = re.sub(r"\s*```$", "", text)
+    start = text.find("[")
+    end = text.rfind("]")
+    if start == -1 or end == -1 or end < start:
+        raise ValueError("AI calorie response did not contain a JSON array.")
+    return json.loads(text[start:end + 1])
+
+
+def get_food_master_map():
+    rows = safe_rows(
+        supabase.table("food_calorie_master")
+        .select("*")
+        .limit(5000)
+        .execute()
+    )
+    return {r.get("normalized_name"): r for r in rows if r.get("normalized_name")}
+
+
+def analyze_unknown_foods(food_names):
+    """Analyze only foods not already in the calorie master, then cache them."""
+    unique = []
+    seen = set()
+    for name in food_names:
+        clean = (name or "").strip()
+        norm = normalize_food_name(clean)
+        if clean and norm not in seen:
+            seen.add(norm)
+            unique.append(clean)
+
+    master = get_food_master_map()
+    unknown = [name for name in unique if normalize_food_name(name) not in master]
+
+    if unknown and client:
+        system = """
+あなたは食品のカロリー推定だけを行うアシスタントです。
+日本で一般的に食べられる状態を基準に、入力された食品の100gあたり推定kcalを返してください。
+調理状態が食品名に書かれている場合はそれを優先してください。
+市販品・ブランド品など詳細が不明な場合は、一般的な同種食品として妥当な推定値を返してください。
+PFCやその他の栄養素は不要です。
+
+出力は説明文なしで、必ず次のJSON配列だけにしてください。
+[
+  {"food_name":"食品名","kcal_per_100g":123.0,"note":"短い推定根拠"}
+]
+"""
+        try:
+            response = client.responses.create(
+                model=OPENAI_MODEL,
+                instructions=system,
+                input=json.dumps({"foods": unknown}, ensure_ascii=False),
+                reasoning={"effort": "minimal"},
+                max_output_tokens=1200
+            )
+            rows = _extract_json_array(response.output_text)
+            for r in rows:
+                food_name = str(r.get("food_name") or "").strip()
+                if not food_name:
+                    continue
+                try:
+                    kcal = float(r.get("kcal_per_100g"))
+                except (TypeError, ValueError):
+                    continue
+                if kcal < 0 or kcal > 1200:
+                    continue
+
+                norm = normalize_food_name(food_name)
+                # Prefer matching one of the original unknown names.
+                original = next(
+                    (x for x in unknown if normalize_food_name(x) == norm),
+                    food_name
+                )
+                row = {
+                    "food_name": original,
+                    "normalized_name": normalize_food_name(original),
+                    "kcal_per_100g": round(kcal, 1),
+                    "source": "ai",
+                    "ai_note": str(r.get("note") or "").strip(),
+                    "updated_at": datetime.utcnow().isoformat()
+                }
+                existing = safe_rows(
+                    supabase.table("food_calorie_master")
+                    .select("id")
+                    .eq("normalized_name", row["normalized_name"])
+                    .limit(1)
+                    .execute()
+                )
+                if existing:
+                    supabase.table("food_calorie_master").update(row).eq("id", existing[0]["id"]).execute()
+                else:
+                    supabase.table("food_calorie_master").insert(row).execute()
+        except Exception:
+            app.logger.exception("Food calorie AI analysis failed.")
+
+    return get_food_master_map()
+
+
+def load_meals_with_items(selected_date):
+    meals = load_meals_with_items(selected_date)
+    items = safe_rows(
+        supabase.table("meal_items").select("*").eq("log_date", selected_date).execute()
+    )
+
+    by_meal = {}
+    for item in items:
+        by_meal.setdefault(item.get("meal_log_id"), []).append(item)
+
+    for meal in meals:
+        nested = by_meal.get(meal.get("id"), [])
+        # Legacy meal records: keep the old text visible even though calories cannot be calculated.
+        if not nested and (meal.get("meal_text") or "").strip():
+            nested = [{
+                "id": None,
+                "meal_log_id": meal.get("id"),
+                "log_date": selected_date,
+                "food_name": meal.get("meal_text"),
+                "grams": None,
+                "kcal_per_100g": None,
+                "item_kcal": None,
+                "legacy": True
+            }]
+        meal["items"] = nested
+        meal["meal_calories"] = round(
+            sum(float(x.get("item_kcal") or 0) for x in nested),
+            1
+        )
+
+    meals.sort(key=lambda r: (MEAL_ORDER.get(r.get("meal_type", ""), 99), r.get("id", 0)))
+    return meals
+
+
 def build_tweet_text(selected_date, weight, meals, exercises, soreness):
     """Build a compact daily summary within 140 chars including fixed hashtag."""
     hashtag = "#じゃない方ダイエット"
@@ -58,11 +199,15 @@ def build_tweet_text(selected_date, weight, meals, exercises, soreness):
         lines.append(f"⚖️{weight}kg")
 
     grouped = {}
-    for m in meals or []:
-        meal_type = m.get("meal_type") or ""
-        meal_text = (m.get("meal_text") or "").strip()
-        if meal_text:
-            grouped.setdefault(meal_type, []).append(meal_text)
+    for meal in meals or []:
+        meal_type = meal.get("meal_type") or ""
+        names = [
+            (item.get("food_name") or "").strip()
+            for item in (meal.get("items") or [])
+            if (item.get("food_name") or "").strip()
+        ]
+        if names:
+            grouped.setdefault(meal_type, []).extend(names)
 
     for meal_type in ["朝食", "昼食", "夕飯", "間食", "夜食"]:
         vals = grouped.get(meal_type)
@@ -75,7 +220,6 @@ def build_tweet_text(selected_date, weight, meals, exercises, soreness):
         memo = (e.get("memo") or "").strip()
         amount = e.get("amount")
         unit = (e.get("unit") or ("分" if name == "ランニング" else "回")).strip()
-
         if name:
             amount_text = f"{amount}{unit}" if amount not in (None, "") else ""
             detail = "".join([
@@ -101,18 +245,14 @@ def build_tweet_text(selected_date, weight, meals, exercises, soreness):
         return text
 
     compact = [date_label]
-
     if weight not in (None, ""):
         compact.append(f"⚖️{weight}kg")
-
     for meal_type in ["朝食", "昼食", "夕飯", "間食", "夜食"]:
         vals = grouped.get(meal_type)
         if vals:
             compact.append(f"{meal_labels[meal_type]}:{_shorten('・'.join(vals), 14)}")
-
     if ex_texts:
         compact.append("🏃" + _shorten("・".join(ex_texts), 18))
-
     if sore_names:
         compact.append("💪" + _shorten("・".join(sore_names), 16))
 
@@ -123,11 +263,10 @@ def build_tweet_text(selected_date, weight, meals, exercises, soreness):
     suffix = f"\n\n{hashtag}"
     body_limit = 140 - len(suffix)
     body = "\n".join(compact)
-
     if len(body) > body_limit:
         body = body[:max(0, body_limit - 1)] + "…"
-
     return body + suffix
+
 
 @app.route("/")
 def index():
@@ -147,9 +286,7 @@ def get_day(selected_date):
     daily = safe_rows(
         supabase.table("daily_logs").select("*").eq("log_date", selected_date).limit(1).execute()
     )
-    meals = safe_rows(
-        supabase.table("meal_logs").select("*").eq("log_date", selected_date).execute()
-    )
+    meals = load_meals_with_items(selected_date)
     exercises = safe_rows(
         supabase.table("exercise_logs").select("*").eq("log_date", selected_date).execute()
     )
@@ -157,12 +294,17 @@ def get_day(selected_date):
         supabase.table("muscle_soreness_logs").select("*").eq("log_date", selected_date).execute()
     )
 
-    meals.sort(key=lambda r: (MEAL_ORDER.get(r.get("meal_type", ""), 99), r.get("id", 0)))
+    total_calories = round(
+        sum(float(m.get("meal_calories") or 0) for m in meals),
+        1
+    )
+
     return jsonify({
         "daily": daily[0] if daily else None,
         "meals": meals,
         "exercises": exercises,
-        "soreness": soreness
+        "soreness": soreness,
+        "total_calories": total_calories
     })
 
 
@@ -170,6 +312,7 @@ def get_day(selected_date):
 def save_day():
     ensure_db()
     payload = request.get_json(force=True)
+
     selected_date = payload["date"]
     weight = payload.get("weight")
     meals = payload.get("meals", [])
@@ -177,7 +320,18 @@ def save_day():
     soreness = payload.get("soreness", [])
     daily_memo = (payload.get("daily_memo") or "").strip()
 
-    # Upsert daily log
+    # First collect all food names so unknown items can be analyzed in one AI request.
+    food_names = []
+    for meal in meals:
+        for item in meal.get("items", []) or []:
+            name = (item.get("food_name") or "").strip()
+            grams = item.get("grams")
+            if name and grams not in (None, ""):
+                food_names.append(name)
+
+    master = analyze_unknown_foods(food_names) if food_names else get_food_master_map()
+
+    # Upsert the daily row first. total_calories is updated after meal calculations.
     daily_payload = {
         "log_date": selected_date,
         "weight": float(weight) if weight not in (None, "") else None,
@@ -192,26 +346,84 @@ def save_day():
     else:
         supabase.table("daily_logs").insert(daily_payload).execute()
 
-    # Replace child rows for this date
+    # Replace child rows for this date.
+    supabase.table("meal_items").delete().eq("log_date", selected_date).execute()
     supabase.table("meal_logs").delete().eq("log_date", selected_date).execute()
     supabase.table("exercise_logs").delete().eq("log_date", selected_date).execute()
     supabase.table("muscle_soreness_logs").delete().eq("log_date", selected_date).execute()
 
-    meal_rows = []
-    for m in meals:
-        text = (m.get("meal_text") or "").strip()
-        meal_type = m.get("meal_type") or "朝食"
-        vomited = bool(m.get("vomited"))
-        if text or vomited:
-            meal_rows.append({
+    total_calories = 0.0
+    calorie_warnings = []
+
+    for meal in meals:
+        meal_type = meal.get("meal_type") or "朝食"
+        vomited = bool(meal.get("vomited"))
+        raw_items = meal.get("items", []) or []
+
+        valid_items = []
+        for item in raw_items:
+            food_name = (item.get("food_name") or "").strip()
+            grams_raw = item.get("grams")
+            try:
+                grams = float(grams_raw) if grams_raw not in (None, "") else None
+            except (TypeError, ValueError):
+                grams = None
+
+            if food_name or grams is not None:
+                valid_items.append((food_name, grams))
+
+        if not valid_items and not vomited:
+            continue
+
+        joined_names = "、".join(x[0] for x in valid_items if x[0])
+        inserted = safe_rows(
+            supabase.table("meal_logs").insert({
                 "log_date": selected_date,
                 "meal_type": meal_type,
-                "meal_text": text,
+                "meal_text": joined_names,
                 "vomited": vomited
-            })
-    if meal_rows:
-        supabase.table("meal_logs").insert(meal_rows).execute()
+            }).execute()
+        )
+        if not inserted:
+            continue
 
+        meal_log_id = inserted[0]["id"]
+        item_rows = []
+
+        for food_name, grams in valid_items:
+            norm = normalize_food_name(food_name)
+            master_row = master.get(norm)
+            kcal_per_100g = None
+            item_kcal = None
+
+            if not food_name:
+                calorie_warnings.append(f"{meal_type}: 食品名が空欄")
+            elif grams is None or grams <= 0:
+                calorie_warnings.append(f"{food_name}: g数が未入力")
+            elif not master_row:
+                calorie_warnings.append(f"{food_name}: カロリー分析できず")
+            else:
+                try:
+                    kcal_per_100g = float(master_row.get("kcal_per_100g"))
+                    item_kcal = round(kcal_per_100g * grams / 100.0, 1)
+                    total_calories += item_kcal
+                except (TypeError, ValueError):
+                    calorie_warnings.append(f"{food_name}: カロリー値が不正")
+
+            item_rows.append({
+                "meal_log_id": meal_log_id,
+                "log_date": selected_date,
+                "food_name": food_name,
+                "grams": grams,
+                "master_food_id": master_row.get("id") if master_row else None,
+                "kcal_per_100g": kcal_per_100g,
+                "item_kcal": item_kcal
+            })
+
+        if item_rows:
+            supabase.table("meal_items").insert(item_rows).execute()
+
+    # Exercise rows
     exercise_rows = []
     for e in exercises:
         etype = e.get("exercise_type")
@@ -225,7 +437,6 @@ def save_day():
             except (TypeError, ValueError):
                 amount_value = None
 
-            # 回数/時間またはメモが入力されたトレーニングだけ保存する。
             if amount_value is not None or memo:
                 exercise_rows.append({
                     "log_date": selected_date,
@@ -245,7 +456,17 @@ def save_day():
     if soreness_rows:
         supabase.table("muscle_soreness_logs").insert(soreness_rows).execute()
 
-    return jsonify({"ok": True})
+    total_calories = round(total_calories, 1)
+    supabase.table("daily_logs").update({
+        "total_calories": total_calories,
+        "updated_at": datetime.utcnow().isoformat()
+    }).eq("log_date", selected_date).execute()
+
+    return jsonify({
+        "ok": True,
+        "total_calories": total_calories,
+        "calorie_warnings": calorie_warnings
+    })
 
 
 @app.post("/api/ai-comment")
@@ -291,11 +512,20 @@ def ai_comment():
         "meals": [
             {
                 "type": m.get("meal_type"),
-                "food": m.get("meal_text"),
                 "vomited": bool(m.get("vomited")),
+                "meal_calories": m.get("meal_calories"),
+                "items": [
+                    {
+                        "food_name": item.get("food_name"),
+                        "grams": item.get("grams"),
+                        "calories": item.get("item_kcal")
+                    }
+                    for item in (m.get("items") or [])
+                ]
             }
             for m in meals
         ],
+        "total_calories": daily[0].get("total_calories") if daily else None,
         "exercises": [
             {
                 "type": e.get("exercise_type"),
@@ -329,6 +559,14 @@ def ai_comment():
 ・同じ語尾を連発しない。
 
 【コメント内容】
+【カロリー情報の扱い】
+・食品ごとの calories と total_calories は、保存時に計算された推定カロリー。
+・記録されている食品名、g数、カロリー、1日の総カロリーを自然に参照してよい。
+・カロリー値は推定なので、断定的に「正確に○kcal」とは言わない。
+・その日の記録が途中の可能性があるため、total_calories が低くても、それだけを根拠に「少なすぎる」「もっと食え」と決めつけない。
+・PFCには触れない。
+・vomited が true でも、その食事のカロリーを差し引いたり帳消しにしたりしない。
+
 【未入力データの扱い】
 ・その日の食事がまだ記録されていない場合、それを「食べていない」「朝食を抜いた」などと断定しない。
 ・未入力は単に「まだ記録がない」状態として扱う。
@@ -382,7 +620,7 @@ def ai_comment():
 無理に追い込まず休ませるように言う。
 
 【コメントで絶対に出してはいけない内部用語】
-・daily_memo、amount、unit、exercises、meal_logs、daily_logs など、DB・JSON・API・プログラム上の項目名や内部構造をコメントで絶対に口にしない。
+・daily_memo、amount、unit、exercises、meal_logs、meal_items、food_calorie_master、daily_logs、total_calories など、DB・JSON・API・プログラム上の項目名や内部構造をコメントで絶対に口にしない。
 ・内部データを参照していること自体もユーザーに説明しない。
 ・daily_memo の内容に触れるときは、「今日のメモでは」「メモに書いてあるように」など自然な日本語に言い換える。
 ・amount と unit は「腹筋60回」「ランニング30分」のように自然な記録として表現する。
@@ -467,9 +705,7 @@ def generate_tweet():
     daily = safe_rows(
         supabase.table("daily_logs").select("*").eq("log_date", selected_date).limit(1).execute()
     )
-    meals = safe_rows(
-        supabase.table("meal_logs").select("*").eq("log_date", selected_date).execute()
-    )
+    meals = load_meals_with_items(selected_date)
     exercises = safe_rows(
         supabase.table("exercise_logs").select("*").eq("log_date", selected_date).execute()
     )
