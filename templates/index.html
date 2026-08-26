@@ -8,11 +8,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AquaDiet">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=621">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=623">
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
-  <link rel="manifest" href="/static/manifest.json?v=621">
-  <link rel="stylesheet" href="/static/style.css?v=v621">
+  <link rel="manifest" href="/static/manifest.json?v=623">
+  <link rel="stylesheet" href="/static/style.css?v=v623">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
@@ -370,190 +370,83 @@
   </style>
 
 
-  <style id="food-calorie-ui-v6">
-    .food-items{
-      display:grid;
-      gap:9px;
-    }
+  <style id="food-layout-v622">
+    .food-items{display:grid;gap:10px}
     .food-item-row{
       background:#fff;
       border:1px solid #d7ecdd;
-      border-radius:15px;
-      padding:10px;
+      border-radius:16px;
+      padding:11px;
     }
-    .food-item-main{
+    .food-line-1{
       display:grid;
-      grid-template-columns:minmax(0,1fr) 78px 72px 32px;
+      grid-template-columns:minmax(0,1fr) 36px;
       gap:8px;
       align-items:center;
     }
-    .food-name,
-    .food-quantity,
-    .food-unit{
+    .food-line-2{
+      display:grid;
+      grid-template-columns:88px 76px;
+      gap:8px;
+      align-items:center;
+      margin-top:8px;
+      width:max-content;
+      max-width:100%;
+    }
+    .food-name,.food-quantity,.food-unit{
       width:100%;
+      min-width:0;
       border:1px solid #d7ecdd;
       background:#fff;
       border-radius:12px;
       padding:11px;
       color:#23412d;
+      box-sizing:border-box;
     }
+    .food-quantity{text-align:center}
+    .food-unit{text-align:center;padding-left:8px;padding-right:8px}
     .food-delete{
-      width:32px;
-      height:32px;
-      border:0;
-      border-radius:999px;
-      background:#f1f5f2;
-      color:#71877a;
-      font-weight:900;
-    }
-    .food-kcal-preview{
-      margin-top:6px;
-      font-size:11px;
-      color:#7a8d80;
-      text-align:right;
+      width:36px;height:36px;min-width:36px;min-height:36px;
+      padding:0;margin:0;border:0;border-radius:50%;
+      background:#eef3ef;color:#728479;
+      display:grid;place-items:center;
+      text-align:center;line-height:1;
+      font-size:18px;font-weight:900;font-family:Arial,sans-serif;
+      appearance:none;-webkit-appearance:none;box-sizing:border-box;
     }
     .food-add-button{
-      width:100%;
-      margin-top:9px;
-      border:1px dashed #9dd8ad;
-      border-radius:13px;
-      background:#f2fbf4;
-      color:#287d45;
-      padding:10px;
-      font-weight:900;
+      width:100%;margin-top:10px;border:1px dashed #9dd8ad;
+      border-radius:13px;background:#f2fbf4;color:#287d45;
+      padding:10px;font-weight:900;
     }
-    .calorie-card{
-      background:linear-gradient(180deg,#ffffff,#f8fcf9);
+    .calorie-card{background:linear-gradient(180deg,#ffffff,#f8fcf9)}
+    .total-calories{color:#2d8a4c;font-size:18px}
+    .calorie-table{display:grid;gap:12px}
+    .calorie-meal{border-top:1px solid #e2eee5;padding-top:10px}
+    .calorie-meal:first-child{border-top:0;padding-top:0}
+    .calorie-meal-title,.calorie-row{
+      display:flex;justify-content:space-between;gap:12px;align-items:baseline;
     }
-    .total-calories{
-      color:#2d8a4c;
-      font-size:18px;
-    }
-    .calorie-table{
-      display:grid;
-      gap:12px;
-    }
-    .calorie-meal{
-      border-top:1px solid #e2eee5;
-      padding-top:10px;
-    }
-    .calorie-meal:first-child{
-      border-top:0;
-      padding-top:0;
-    }
-    .calorie-meal-title,
-    .calorie-row{
-      display:flex;
-      justify-content:space-between;
-      gap:12px;
-      align-items:baseline;
-    }
-    .calorie-meal-title{
-      margin-bottom:7px;
-      color:#287d45;
-    }
-    .calorie-row{
-      padding:5px 0;
-      font-size:13px;
-      color:#3f5446;
-    }
-    .calorie-row small{
-      margin-left:6px;
-      color:#829186;
-    }
-    .calorie-row strong{
-      white-space:nowrap;
-    }
+    .calorie-meal-title{margin-bottom:7px;color:#287d45}
+    .calorie-row{padding:5px 0;font-size:13px;color:#3f5446}
+    .calorie-row small{margin-left:6px;color:#829186}
+    .calorie-row strong{white-space:nowrap}
+
     @media(max-width:480px){
-      .food-item-main{
-        grid-template-columns:minmax(0,1fr) 68px 64px 30px;
-        gap:6px;
+      .food-item-row{padding:10px}
+      .food-line-1{grid-template-columns:minmax(0,1fr) 34px;gap:6px}
+      .food-line-2{
+        grid-template-columns:62px 58px;
+        gap:6px;margin-top:7px;
       }
-      .food-name,.food-quantity,.food-unit{
-        padding:10px 8px;
-        font-size:14px;
-      }
-    }
-  </style>
-
-
-  <style id="food-mobile-layout-v613">
-    @media(max-width:480px){
-      /* 食品名を最優先で広く、量・単位はコンパクトに */
-      .food-item-main{
-        grid-template-columns:minmax(0,1fr) 52px 52px 34px !important;
-        gap:5px !important;
-        align-items:center !important;
-      }
-
-      .food-name{
-        min-width:0 !important;
-        width:100% !important;
-        padding:10px 11px !important;
-      }
-
-      .food-quantity{
-        width:52px !important;
-        min-width:0 !important;
-        padding:10px 5px !important;
-        text-align:center !important;
-      }
-
-      .food-unit{
-        width:52px !important;
-        min-width:0 !important;
-        padding:10px 3px !important;
-        text-align:center !important;
-      }
-
-      /* ×を丸のど真ん中へ */
+      .food-name{padding:11px 12px;font-size:14px}
+      .food-quantity,.food-unit{padding:9px 6px;font-size:13px}
       .food-delete{
-        width:34px !important;
-        height:34px !important;
-        min-width:34px !important;
-        min-height:34px !important;
-        padding:0 !important;
-        margin:0 !important;
-        display:grid !important;
-        place-items:center !important;
-        justify-content:center !important;
-        align-items:center !important;
-        text-align:center !important;
-        line-height:1 !important;
-        font-size:18px !important;
-        font-family:Arial, sans-serif !important;
-        border-radius:50% !important;
-        box-sizing:border-box !important;
-        appearance:none !important;
-        -webkit-appearance:none !important;
-      }
-
-      .food-item-row{
-        padding:9px !important;
-      }
-
-      .food-kcal-preview{
-        margin-top:5px !important;
+        width:34px;height:34px;min-width:34px;min-height:34px;font-size:17px;
       }
     }
-
-    /* かなり細いiPhoneでも食品名を潰しすぎない */
     @media(max-width:360px){
-      .food-item-main{
-        grid-template-columns:minmax(0,1fr) 48px 48px 32px !important;
-        gap:4px !important;
-      }
-      .food-quantity,
-      .food-unit{
-        width:48px !important;
-        font-size:13px !important;
-      }
-      .food-delete{
-        width:32px !important;
-        height:32px !important;
-        min-width:32px !important;
-        min-height:32px !important;
-      }
+      .food-line-2{grid-template-columns:58px 54px minmax(0,1fr)}
     }
   </style>
 
@@ -711,14 +604,17 @@ function foodItemRow(data={}) {
   ).join("");
 
   row.innerHTML = `
-    <div class="food-item-main">
+    <div class="food-line-1">
       <input
         class="food-name"
         type="text"
         placeholder="食品名（例：目玉焼き）"
         value="${escapeHtml(data.food_name || "")}"
       >
+      <button type="button" class="food-delete" onclick="this.closest('.food-item-row').remove()">×</button>
+    </div>
 
+    <div class="food-line-2">
       <input
         class="food-quantity"
         type="number"
@@ -732,12 +628,6 @@ function foodItemRow(data={}) {
       <select class="food-unit">
         ${unitOptions}
       </select>
-
-      <button type="button" class="food-delete" onclick="this.closest('.food-item-row').remove()">×</button>
-    </div>
-
-    <div class="food-kcal-preview">
-      ${data.item_kcal != null ? `${Number(data.item_kcal).toFixed(1)} kcal` : "保存後にカロリー分析"}
     </div>
   `;
 
