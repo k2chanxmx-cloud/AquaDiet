@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
   <link rel="manifest" href="/static/manifest.json?v=712">
-  <link rel="stylesheet" href="/static/style.css?v=v712">
+  <link rel="stylesheet" href="/static/style.css?v=v801">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
@@ -680,7 +680,36 @@
       </section>
     </section>
   
-    <section id="tweetTab" class="tab-panel">
+    
+<section id="chatTab" class="tab-panel">
+  <section class="card chat-card">
+    <div class="section-head">
+      <div><h2>💬 あきおちゃんに相談</h2><div class="subtle">最近の記録も見ながら話すぞ。</div></div>
+      <button class="chat-new-button" type="button" onclick="newChat()">＋ 新規</button>
+    </div>
+    <div id="chatMessages" class="chat-messages">
+      <div class="chat-empty" id="chatEmpty">
+        <div class="chat-empty-icon">💬</div><strong>なんか気になることあるか？</strong>
+        <p>食事、運動、体調のこと。記録も見ながら一緒に考えるぞ。</p>
+        <div class="chat-examples">
+          <button type="button" onclick="useChatExample(this)">腰痛がひどいけど、明日キックボクシング行っていい？</button>
+          <button type="button" onclick="useChatExample(this)">最近の食事、減量的にどう？</button>
+          <button type="button" onclick="useChatExample(this)">今日は筋肉痛あるけど何やればいい？</button>
+        </div>
+      </div>
+    </div>
+    <div class="chat-composer">
+      <textarea id="chatInput" rows="1" placeholder="あきおちゃんに相談する…"></textarea>
+      <button id="chatSendBtn" type="button" onclick="sendChat()">送信</button>
+    </div>
+  </section>
+  <section class="card">
+    <div class="section-head"><h2>🕘 相談履歴</h2></div>
+    <div id="chatSessions" class="chat-sessions"><div class="subtle">まだ相談履歴はありません。</div></div>
+  </section>
+</section>
+
+<section id="tweetTab" class="tab-panel">
       <section class="card tweet-card">
         <div class="section-head">
           <h2>🐦 ツイート</h2>
@@ -707,7 +736,8 @@
     <button class="nav-btn active" data-tab="todayTab"><span>☀️</span>今日</button>
     <button class="nav-btn" data-tab="historyTab"><span>📖</span>履歴</button>
     <button class="nav-btn" data-tab="analysisTab"><span>📊</span>分析</button>
-      <button class="nav-btn" data-tab="tweetTab"><span>🐦</span>ツイート</button>
+      <button class="nav-btn" onclick="switchTab('chatTab')"><span>💬</span>相談</button>
+<button class="nav-btn" data-tab="tweetTab"><span>🐦</span>ツイート</button>
   </nav>
 
 <script>
@@ -1466,6 +1496,51 @@ async function backfillPFC(){
   }finally{
     btn.disabled=false;
   }
+}
+</script>
+
+
+<script id="aquadiet-chat-v8">
+let currentChatSession=null, chatSending=false;
+const chatEsc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function chatBubble(role,text){
+ const w=document.getElementById("chatMessages"); document.getElementById("chatEmpty")?.remove();
+ const r=document.createElement("div"); r.className="chat-row "+role;
+
+ if(role==="assistant"){
+   r.innerHTML=`
+     <div class="chat-assistant-wrap">
+       <img class="chat-avatar" src="/static/chat-akio.jpg?v=801" alt="あきおちゃん">
+       <div class="chat-message-body">
+         <div class="chat-speaker">あきおちゃん</div>
+         <div class="chat-bubble">${chatEsc(text).replace(/\n/g,"<br>")}</div>
+       </div>
+     </div>`;
+ }else{
+   r.innerHTML=`
+     <div class="chat-speaker">あなた</div>
+     <div class="chat-bubble">${chatEsc(text).replace(/\n/g,"<br>")}</div>`;
+ }
+
+ w.appendChild(r); w.scrollTop=w.scrollHeight;
+}
+async function loadChatSessions(){
+ try{const r=await fetch("/api/chat/sessions"),rows=await r.json(),b=document.getElementById("chatSessions");
+ b.innerHTML=Array.isArray(rows)&&rows.length?rows.map(x=>`<button class="chat-session-item" type="button" onclick="openChatSession(${Number(x.id)})"><span>💬</span><strong>${chatEsc(x.title||"あきおちゃんに相談")}</strong></button>`).join(""):'<div class="subtle">まだ相談履歴はありません。</div>';}catch(e){console.error(e)}
+}
+async function openChatSession(id){
+ currentChatSession=id; const r=await fetch(`/api/chat/sessions/${id}/messages`),rows=await r.json(),w=document.getElementById("chatMessages"); w.innerHTML="";
+ (rows||[]).forEach(x=>chatBubble(x.role,x.content)); window.scrollTo({top:0,behavior:"smooth"});
+}
+function newChat(){currentChatSession=null;document.getElementById("chatMessages").innerHTML=`<div class="chat-empty" id="chatEmpty"><div class="chat-empty-icon">💬</div><strong>なんか気になることあるか？</strong><p>食事、運動、体調のこと。記録も見ながら一緒に考えるぞ。</p><div class="chat-examples"><button type="button" onclick="useChatExample(this)">腰痛がひどいけど、明日キックボクシング行っていい？</button><button type="button" onclick="useChatExample(this)">最近の食事、減量的にどう？</button><button type="button" onclick="useChatExample(this)">今日は筋肉痛あるけど何やればいい？</button></div></div>`;}
+function useChatExample(b){const i=document.getElementById("chatInput");i.value=b.textContent.trim();i.focus()}
+async function sendChat(){
+ if(chatSending)return; const i=document.getElementById("chatInput"),m=i.value.trim(); if(!m)return;
+ chatSending=true;document.getElementById("chatSendBtn").disabled=true;chatBubble("user",m);i.value="";
+ const w=document.getElementById("chatMessages"),t=document.createElement("div");t.id="chatTyping";t.className="chat-row assistant";t.innerHTML='<div class="chat-assistant-wrap"><img class="chat-avatar" src="/static/chat-akio.jpg?v=801" alt="あきおちゃん"><div class="chat-message-body"><div class="chat-speaker">あきおちゃん</div><div class="chat-bubble">考え中・・・</div></div></div>';w.appendChild(t);
+ try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({session_id:currentChatSession,message:m})}),d=await r.json();t.remove();if(!r.ok)throw new Error(d.error||"送信失敗");currentChatSession=d.session_id;chatBubble("assistant",d.answer);loadChatSessions();}
+ catch(e){t.remove();alert(e.message||"相談の送信に失敗しました。");}
+ finally{chatSending=false;document.getElementById("chatSendBtn").disabled=false;i.focus();}
 }
 </script>
 

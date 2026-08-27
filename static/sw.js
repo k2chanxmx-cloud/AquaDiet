@@ -1,8 +1,9 @@
-const CACHE = "aquadiet-pwa-v712";
+const CACHE = "aquadiet-pwa-v801";
 
 const STATIC_ASSETS = [
   "/static/style.css",
   "/static/character.webp",
+  "/static/chat-akio.jpg",
   "/static/icon-192.png",
   "/static/icon-512.png",
   "/static/apple-touch-icon.png",

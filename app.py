@@ -2,7 +2,7 @@
 import os
 import json
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from flask import Flask, render_template, request, jsonify
 from supabase import create_client, Client
 from openai import OpenAI
@@ -1207,6 +1207,72 @@ def weights():
 def health():
     return {"ok": True}
 
+
+
+def _chat_recent_context():
+    """AquaDietの直近記録を相談用に取得。存在するテーブルだけ使う。"""
+    ctx={}
+    queries=[
+      ("daily_logs","log_date,weight,daily_memo",14),
+      ("meal_logs","id,log_date,meal_type,meal_text,vomited",40),
+      ("meal_items","log_date,meal_type,food_name,quantity,unit,item_kcal,item_protein,item_fat,item_carbs",100),
+      ("exercise_logs","log_date,exercise_type,amount,unit,memo",50),
+    ]
+    for table,cols,limit in queries:
+        try:
+            ctx[table]=safe_rows(supabase.table(table).select(cols).order("log_date",desc=True).limit(limit).execute())
+        except Exception:
+            ctx[table]=[]
+    return ctx
+
+@app.get("/api/chat/sessions")
+def chat_sessions_list():
+    return jsonify(safe_rows(supabase.table("chat_sessions").select("*").order("updated_at",desc=True).limit(30).execute()))
+
+@app.get("/api/chat/sessions/<int:session_id>/messages")
+def chat_messages_list(session_id):
+    return jsonify(safe_rows(supabase.table("chat_messages").select("*").eq("session_id",session_id).order("created_at").limit(200).execute()))
+
+@app.post("/api/chat")
+def chat_send():
+    body=request.get_json(silent=True) or {}
+    message=(body.get("message") or "").strip()
+    session_id=body.get("session_id")
+    if not message:
+        return jsonify({"error":"相談内容を入力してください"}),400
+
+    if not session_id:
+        made=safe_rows(supabase.table("chat_sessions").insert({"title":message.replace("\n"," ")[:32]}).execute())
+        if not made: return jsonify({"error":"チャットを作成できませんでした"}),500
+        session_id=made[0]["id"]
+
+    supabase.table("chat_messages").insert({"session_id":session_id,"role":"user","content":message}).execute()
+    history=safe_rows(supabase.table("chat_messages").select("role,content").eq("session_id",session_id).order("created_at").limit(30).execute())
+
+    instructions="""あなたはAquaDietの「あきおちゃん」。親しい男性のように少しぶっきらぼうだが自然に気遣う。
+渡されたAquaDietの直近記録を、相談に関係する時だけ具体的に参照する。DB名・カラム名・JSONなど内部実装は言わない。
+食事・減量・運動・日々の体調について現実的に一緒に考える。
+健康やけがは診断を断定しない。強い痛みがある状態で無理な運動を勧めない。
+痛みの悪化、しびれや脱力、排尿排便の異常、発熱、重大な外傷など緊急性が疑われる場合は運動より医療機関への相談を優先する。
+判断材料が足りない場合は必要な追加質問を1〜2個だけ聞く。「休む」もトレーニングの一部として扱う。
+日本語でスマホで読みやすい長さにする。"""
+
+    payload={"aquadiet_recent_records":_chat_recent_context(),
+             "conversation":[{"role":x.get("role"),"content":x.get("content")} for x in history]}
+    try:
+        response=client.responses.create(model=OPENAI_MODEL,instructions=instructions,
+            input=json.dumps(payload,ensure_ascii=False),reasoning={"effort":"minimal"},max_output_tokens=900)
+        answer=(response.output_text or "").strip()
+        if not answer: raise RuntimeError("empty response")
+    except Exception:
+        app.logger.exception("chat generation failed")
+        return jsonify({"error":"あきおちゃんの返事を作れませんでした。少し時間をおいてもう一度試してください。"}),500
+
+    supabase.table("chat_messages").insert({"session_id":session_id,"role":"assistant","content":answer}).execute()
+    try:
+        supabase.table("chat_sessions").update({"updated_at":datetime.now(timezone.utc).isoformat()}).eq("id",session_id).execute()
+    except Exception: pass
+    return jsonify({"ok":True,"session_id":session_id,"answer":answer})
 
 if __name__ == "__main__":
     app.run(debug=True)
