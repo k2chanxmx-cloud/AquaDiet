@@ -8,11 +8,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AquaDiet">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=71">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=711">
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
-  <link rel="manifest" href="/static/manifest.json?v=71">
-  <link rel="stylesheet" href="/static/style.css?v=v71">
+  <link rel="manifest" href="/static/manifest.json?v=711">
+  <link rel="stylesheet" href="/static/style.css?v=v711">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
@@ -518,6 +518,19 @@
 .pfc-box strong{display:block;color:#287d45;font-size:18px;margin:5px 0}
 .pfc-target-kcal{color:#287d45;font-size:14px}
 @media(max-width:380px){.pfc-grid{gap:5px}.pfc-box{padding:9px 5px}.pfc-box strong{font-size:16px}}
+</style>
+<style id="pfc-backfill-v711">
+.pfc-backfill-button{
+  width:100%;
+  margin-top:10px;
+  border:1px solid #bfe4ca;
+  border-radius:14px;
+  background:#f1fbf4;
+  color:#287d45;
+  padding:10px 12px;
+  font-weight:900;
+}
+.pfc-backfill-button:disabled{opacity:.55}
 </style>
 </head>
 <body>
@@ -1423,5 +1436,37 @@ async function loadNutrition(){
   }catch(e){console.error("PFC load failed",e)}
 }
 </script>
+
+<script id="pfc-backfill-js-v711">
+async function backfillPFC(){
+  const btn=document.getElementById("pfcBackfillBtn");
+  if(!btn) return;
+  btn.disabled=true;
+  btn.textContent="PFC補完中…";
+
+  try{
+    const res=await fetch("/api/pfc/backfill",{method:"POST"});
+    const data=await res.json();
+
+    if(!res.ok) throw new Error(data.error || "PFC backfill failed");
+
+    toast(data.message || "PFCを補完しました");
+    await loadDay();
+
+    if((data.remaining || 0) > 0){
+      btn.textContent=`残り${data.remaining}件を補完`;
+    }else{
+      btn.textContent="PFC補完済み ✓";
+    }
+  }catch(e){
+    console.error(e);
+    alert("PFC補完でエラーが発生しました。Renderログを確認してください。");
+    btn.textContent="既存食品のPFCを補完";
+  }finally{
+    btn.disabled=false;
+  }
+}
+</script>
+
 </body>
 </html>

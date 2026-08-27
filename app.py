@@ -84,6 +84,16 @@ def get_food_master_map():
     return result
 
 
+
+def master_needs_pfc(row):
+    if not row:
+        return True
+    return any(
+        row.get(key) in (None, "")
+        for key in ("protein_per_unit", "fat_per_unit", "carbs_per_unit")
+    )
+
+
 def analyze_unknown_foods(food_specs):
     """Analyze only food+unit pairs not already cached, then cache them."""
     unique = []
@@ -102,7 +112,12 @@ def analyze_unknown_foods(food_specs):
     master = get_food_master_map()
     unknown = [
         spec for spec in unique
-        if (normalize_food_name(spec["food_name"]), spec["unit"]) not in master
+        if (
+            (normalize_food_name(spec["food_name"]), spec["unit"]) not in master
+            or master_needs_pfc(
+                master.get((normalize_food_name(spec["food_name"]), spec["unit"]))
+            )
+        )
     ]
 
     if unknown and client:
@@ -811,6 +826,71 @@ def nutrition_targets(weight_kg, on_date):
         "fat_g": round(fat_g, 1),
         "carbs_g": round(carbs_g, 1),
     }
+
+
+@app.post("/api/pfc/backfill")
+def backfill_pfc_master():
+    """
+    Fill missing PFC for existing calorie-master rows.
+    Processes a limited batch per request to avoid Render/OpenAI timeouts.
+    """
+    limit = 20
+
+    rows = safe_rows(
+        supabase.table("food_calorie_master")
+        .select("*")
+        .order("id")
+        .limit(5000)
+        .execute()
+    )
+
+    missing = [
+        r for r in rows
+        if master_needs_pfc(r)
+    ]
+
+    batch = missing[:limit]
+    if not batch:
+        return jsonify({
+            "ok": True,
+            "processed": 0,
+            "remaining": 0,
+            "message": "PFC補完は完了しています。"
+        })
+
+    specs = [
+        {
+            "food_name": r.get("food_name"),
+            "unit": r.get("unit") or "g"
+        }
+        for r in batch
+        if (r.get("food_name") or "").strip()
+    ]
+
+    if specs:
+        analyze_unknown_foods(specs)
+
+    # Count remaining after analysis.
+    refreshed = safe_rows(
+        supabase.table("food_calorie_master")
+        .select("*")
+        .order("id")
+        .limit(5000)
+        .execute()
+    )
+    remaining = sum(1 for r in refreshed if master_needs_pfc(r))
+
+    return jsonify({
+        "ok": True,
+        "processed": len(specs),
+        "remaining": remaining,
+        "message": (
+            "PFC補完が完了しました。"
+            if remaining == 0
+            else f"{len(specs)}件補完しました。残り{remaining}件です。"
+        )
+    })
+
 
 @app.get("/api/nutrition")
 def get_nutrition():
