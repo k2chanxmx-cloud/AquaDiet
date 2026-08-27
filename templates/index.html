@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
   <link rel="manifest" href="/static/manifest.json?v=712">
-  <link rel="stylesheet" href="/static/style.css?v=v8011">
+  <link rel="stylesheet" href="/static/style.css?v=v8012">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style id="coach-layout-v18">
     .coach-card{
@@ -1611,8 +1611,26 @@ function chatBubble(role,text){
  w.appendChild(r); w.scrollTop=w.scrollHeight;
 }
 async function loadChatSessions(){
- try{const r=await fetch("/api/chat/sessions"),rows=await r.json(),b=document.getElementById("chatSessions");if(!b)return;
- b.innerHTML=Array.isArray(rows)&&rows.length?rows.map(x=>`<button class="chat-session-item" type="button" onclick="openChatSession(${Number(x.id)})"><span>💬</span><strong>${chatEsc(x.title||"あきおちゃんに相談")}</strong></button>`).join(""):'<div class="subtle">まだ相談履歴はありません。</div>';}catch(e){console.error(e)}
+  try{
+    const r = await fetch("/api/chat/sessions");
+    const rows = await r.json();
+
+    if(!Array.isArray(rows) || !rows.length){
+      currentChatSession = null;
+      return;
+    }
+
+    // 相談履歴一覧は画面に出さない。
+    // 代わりに、いちばん新しい会話を自動で開いて続きから表示する。
+    const latestId = Number(rows[0].id);
+
+    if(currentChatSession !== latestId){
+      currentChatSession = latestId;
+      await loadChatMessages(latestId);
+    }
+  }catch(e){
+    console.error("chat sessions load failed", e);
+  }
 }
 async function openChatSession(id){
  currentChatSession=id; const r=await fetch(`/api/chat/sessions/${id}/messages`),rows=await r.json(),w=document.getElementById("chatMessages"); w.innerHTML="";
