@@ -107,22 +107,22 @@ def analyze_unknown_foods(food_specs):
 
     if unknown and client:
         system = """
-あなたは食品のカロリー推定だけを行うアシスタントです。
+あなたは食品のカロリーとPFC（たんぱく質・脂質・炭水化物）の推定だけを行うアシスタントです。
 入力には food_name と unit が含まれます。
 
 unit が g の場合:
-- 100gあたりの推定kcalを返す。
+- 100gあたりの推定kcal・たんぱく質g・脂質g・炭水化物gを返す。
 
 unit が ml の場合:
-- 100mlあたりの推定kcalを返す。
+- 100mlあたりの推定kcal・たんぱく質g・脂質g・炭水化物gを返す。
 
 unit が 個 / 枚 / 本 / 杯 / 食 の場合:
-- その単位1つあたりの推定kcalを返す。
+- その単位1つあたりの推定kcal・たんぱく質g・脂質g・炭水化物gを返す。
 - 一般的な1個・1枚・1本・1杯・1食として推定する。
 - 食品名にサイズや調理状態が書かれていればそれを優先する。
 
 市販品・ブランド品など詳細が不明な場合は、一般的な同種食品として妥当な推定値を返す。
-PFCやその他の栄養素は不要。
+PFCは必須。その他の栄養素は不要。
 
 出力は説明文なしで、必ず次のJSON配列だけにする。
 [
@@ -130,6 +130,9 @@ PFCやその他の栄養素は不要。
     "food_name":"目玉焼き",
     "unit":"個",
     "kcal_per_unit":90.0,
+    "protein_per_unit":6.5,
+    "fat_per_unit":7.0,
+    "carbs_per_unit":0.3,
     "note":"一般的な鶏卵1個を油少量で調理した目安"
   }
 ]
@@ -152,10 +155,15 @@ PFCやその他の栄養素は不要。
 
                 try:
                     kcal = float(r.get("kcal_per_unit"))
+                    protein = float(r.get("protein_per_unit") or 0)
+                    fat = float(r.get("fat_per_unit") or 0)
+                    carbs = float(r.get("carbs_per_unit") or 0)
                 except (TypeError, ValueError):
                     continue
 
                 if kcal < 0 or kcal > 3000:
+                    continue
+                if min(protein, fat, carbs) < 0:
                     continue
 
                 original = next(
@@ -172,6 +180,9 @@ PFCやその他の栄養素は不要。
                     "normalized_name": normalize_food_name(original["food_name"]),
                     "unit": unit,
                     "kcal_per_unit": round(kcal, 1),
+                    "protein_per_unit": round(protein, 1),
+                    "fat_per_unit": round(fat, 1),
+                    "carbs_per_unit": round(carbs, 1),
                     "source": "ai",
                     "ai_note": str(r.get("note") or "").strip(),
                     "updated_at": datetime.utcnow().isoformat()
@@ -453,6 +464,9 @@ def save_day():
             master_row = master.get((norm, unit))
             kcal_per_unit = None
             item_kcal = None
+            item_protein = None
+            item_fat = None
+            item_carbs = None
 
             if not food_name:
                 calorie_warnings.append(f"{meal_type}: 食品名が空欄")
@@ -464,10 +478,15 @@ def save_day():
                 try:
                     kcal_per_unit = float(master_row.get("kcal_per_unit"))
 
-                    if unit in ("g", "ml"):
-                        item_kcal = round(kcal_per_unit * quantity / 100.0, 1)
-                    else:
-                        item_kcal = round(kcal_per_unit * quantity, 1)
+                    protein_per_unit = float(master_row.get("protein_per_unit") or 0)
+                    fat_per_unit = float(master_row.get("fat_per_unit") or 0)
+                    carbs_per_unit = float(master_row.get("carbs_per_unit") or 0)
+
+                    factor = quantity / 100.0 if unit in ("g", "ml") else quantity
+                    item_kcal = round(kcal_per_unit * factor, 1)
+                    item_protein = round(protein_per_unit * factor, 1)
+                    item_fat = round(fat_per_unit * factor, 1)
+                    item_carbs = round(carbs_per_unit * factor, 1)
 
                     total_calories += item_kcal
                 except (TypeError, ValueError):
@@ -481,7 +500,10 @@ def save_day():
                 "unit": unit,
                 "master_food_id": master_row.get("id") if master_row else None,
                 "kcal_per_unit": kcal_per_unit,
-                "item_kcal": item_kcal
+                "item_kcal": item_kcal,
+                "item_protein": item_protein,
+                "item_fat": item_fat,
+                "item_carbs": item_carbs
             })
 
         if item_rows:
@@ -757,6 +779,70 @@ def ai_comment():
 
     return jsonify({"comment": comment})
 
+
+
+
+# v7.1 fixed nutrition profile
+PROFILE_HEIGHT_CM = 152
+PROFILE_BIRTHDATE = date(1995, 7, 31)
+PROFILE_ACTIVITY_FACTOR = 1.375  # やや低い
+PROFILE_WEIGHT_LOSS_DEFICIT = 300
+
+def aquadiet_age(on_date):
+    return on_date.year - PROFILE_BIRTHDATE.year - (
+        (on_date.month, on_date.day) < (PROFILE_BIRTHDATE.month, PROFILE_BIRTHDATE.day)
+    )
+
+def nutrition_targets(weight_kg, on_date):
+    if weight_kg in (None, ""):
+        return None
+    weight = float(weight_kg)
+    age = aquadiet_age(on_date)
+    # Mifflin-St Jeor (female)
+    bmr = 10 * weight + 6.25 * PROFILE_HEIGHT_CM - 5 * age - 161
+    maintenance = bmr * PROFILE_ACTIVITY_FACTOR
+    target_kcal = max(1200, maintenance - PROFILE_WEIGHT_LOSS_DEFICIT)
+    protein_g = weight * 1.4
+    fat_g = target_kcal * 0.25 / 9
+    carbs_g = max(0, (target_kcal - protein_g * 4 - fat_g * 9) / 4)
+    return {
+        "target_kcal": round(target_kcal),
+        "protein_g": round(protein_g, 1),
+        "fat_g": round(fat_g, 1),
+        "carbs_g": round(carbs_g, 1),
+    }
+
+@app.get("/api/nutrition")
+def get_nutrition():
+    selected_date = request.args.get("date") or datetime.now(JST).date().isoformat()
+    try:
+        selected_day = date.fromisoformat(selected_date)
+    except Exception:
+        selected_day = datetime.now(JST).date()
+
+    daily = safe_rows(
+        supabase.table("daily_logs").select("*").eq("log_date", selected_date).limit(1).execute()
+    )
+    weight = daily[0].get("weight") if daily else None
+    items = safe_rows(
+        supabase.table("meal_items").select("*").eq("log_date", selected_date).execute()
+    )
+
+    actual = {"protein":0.0, "fat":0.0, "carbs":0.0}
+    for item in items:
+        for key, col in (("protein","item_protein"),("fat","item_fat"),("carbs","item_carbs")):
+            try:
+                if item.get(col) not in (None, ""):
+                    actual[key] += float(item[col])
+            except Exception:
+                pass
+
+    return jsonify({
+        "weight": weight,
+        "age": aquadiet_age(selected_day),
+        "targets": nutrition_targets(weight, selected_day),
+        "actual": {k:round(v,1) for k,v in actual.items()}
+    })
 
 
 @app.get("/api/analysis")

@@ -8,11 +8,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AquaDiet">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=701">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=71">
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
-  <link rel="manifest" href="/static/manifest.json?v=701">
-  <link rel="stylesheet" href="/static/style.css?v=v701">
+  <link rel="manifest" href="/static/manifest.json?v=71">
+  <link rel="stylesheet" href="/static/style.css?v=v71">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
@@ -511,6 +511,14 @@
     }
   </style>
 
+<style id="pfc-v71">
+.pfc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.pfc-box{background:#f5fbf7;border:1px solid #dcefe2;border-radius:15px;padding:11px;text-align:center}
+.pfc-box span,.pfc-box small{display:block;color:#789080;font-size:11px}
+.pfc-box strong{display:block;color:#287d45;font-size:18px;margin:5px 0}
+.pfc-target-kcal{color:#287d45;font-size:14px}
+@media(max-width:380px){.pfc-grid{gap:5px}.pfc-box{padding:9px 5px}.pfc-box strong{font-size:16px}}
+</style>
 </head>
 <body>
 <main class="app-shell">
@@ -582,6 +590,19 @@
         </div>
         <div id="calorieTable" class="calorie-table">
           <p class="subtle">食事を保存するとカロリーを分析します。</p>
+        </div>
+      </section>
+
+      <section class="card pfc-card">
+        <div class="section-head">
+          <h2>🥚 今日のPFC</h2>
+          <strong id="pfcTargetKcal" class="pfc-target-kcal">目標 — kcal</strong>
+        </div>
+        <p id="pfcNote" class="subtle">体重を入力すると今日の目標を計算します。</p>
+        <div class="pfc-grid">
+          <div class="pfc-box"><span>P たんぱく質</span><strong id="pfcProtein">0.0g</strong><small id="pfcProteinTarget">目標 —</small></div>
+          <div class="pfc-box"><span>F 脂質</span><strong id="pfcFat">0.0g</strong><small id="pfcFatTarget">目標 —</small></div>
+          <div class="pfc-box"><span>C 炭水化物</span><strong id="pfcCarbs">0.0g</strong><small id="pfcCarbsTarget">目標 —</small></div>
         </div>
       </section>
 
@@ -806,6 +827,7 @@ async function loadDay() {
   renderSoreness();
 
   await updateWeightDiff(d, data.daily?.weight);
+  await loadNutrition();
 }
 
 function renderCalorieTable(meals=[], total=0) {
@@ -1375,5 +1397,31 @@ async function generateWeeklyComment() {
 }
 </script>
 
+<script id="pfc-js-v71">
+async function loadNutrition(){
+  const selectedDate=document.getElementById("datePicker")?.value || "";
+  try{
+    const res=await fetch(`/api/nutrition?date=${encodeURIComponent(selectedDate)}`);
+    if(!res.ok)return;
+    const d=await res.json(),a=d.actual||{},t=d.targets;
+    document.getElementById("pfcProtein").textContent=`${Number(a.protein||0).toFixed(1)}g`;
+    document.getElementById("pfcFat").textContent=`${Number(a.fat||0).toFixed(1)}g`;
+    document.getElementById("pfcCarbs").textContent=`${Number(a.carbs||0).toFixed(1)}g`;
+    if(t){
+      document.getElementById("pfcProteinTarget").textContent=`目標 ${t.protein_g}g`;
+      document.getElementById("pfcFatTarget").textContent=`目標 ${t.fat_g}g`;
+      document.getElementById("pfcCarbsTarget").textContent=`目標 ${t.carbs_g}g`;
+      document.getElementById("pfcTargetKcal").textContent=`目標 約${t.target_kcal} kcal`;
+      document.getElementById("pfcNote").textContent=`${d.weight}kg・${d.age}歳・減量・活動量やや低い`;
+    }else{
+      document.getElementById("pfcProteinTarget").textContent="目標 —";
+      document.getElementById("pfcFatTarget").textContent="目標 —";
+      document.getElementById("pfcCarbsTarget").textContent="目標 —";
+      document.getElementById("pfcTargetKcal").textContent="目標 — kcal";
+      document.getElementById("pfcNote").textContent="体重を入力すると今日の目標を計算します。";
+    }
+  }catch(e){console.error("PFC load failed",e)}
+}
+</script>
 </body>
 </html>

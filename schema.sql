@@ -178,3 +178,12 @@ alter table exercise_logs
   );
 
 notify pgrst, 'reload schema';
+
+-- v7.1: PFC
+alter table food_calorie_master add column if not exists protein_per_unit numeric;
+alter table food_calorie_master add column if not exists fat_per_unit numeric;
+alter table food_calorie_master add column if not exists carbs_per_unit numeric;
+alter table meal_items add column if not exists item_protein numeric;
+alter table meal_items add column if not exists item_fat numeric;
+alter table meal_items add column if not exists item_carbs numeric;
+notify pgrst, 'reload schema';
