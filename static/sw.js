@@ -1,4 +1,4 @@
-const CACHE = "aquadiet-pwa-v802";
+const CACHE = "aquadiet-pwa-v803";
 
 const STATIC_ASSETS = [
   "/static/style.css",
