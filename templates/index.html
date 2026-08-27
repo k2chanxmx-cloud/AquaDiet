@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
   <link rel="manifest" href="/static/manifest.json?v=712">
-  <link rel="stylesheet" href="/static/style.css?v=v810">
+  <link rel="stylesheet" href="/static/style.css?v=v811">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style id="coach-layout-v18">
     .coach-card{
@@ -772,7 +772,7 @@ body{
 
         <div id="chatMessages" class="chat-messages">
           <div class="chat-empty" id="chatEmpty">
-            <img src="/static/chat-akio.jpg?v=810" class="chat-empty-avatar" alt="あきおちゃん">
+            <img src="/static/chat-akio.jpg?v=811" class="chat-empty-avatar" alt="あきおちゃん">
             <strong>なんか気になることあるか？</strong>
 </div>
         </div>
@@ -1245,7 +1245,7 @@ function switchTab(tabId) {
 
   if (tabId === "historyTab") loadHistory();
   if (tabId === "analysisTab") loadAnalysis();
-  if (tabId === "chatTab") { null = null;  }
+  if (tabId === "chatTab") loadChatHistory();
   if (tabId === "tweetTab") { loadTweet(); loadTweetHistory(); }
 }
 
@@ -1596,7 +1596,7 @@ function chatBubble(role,text){
  if(role==="assistant"){
    r.innerHTML=`
      <div class="chat-assistant-wrap">
-       <img class="chat-avatar" src="/static/chat-akio.jpg?v=810" alt="あきおちゃん">
+       <img class="chat-avatar" src="/static/chat-akio.jpg?v=811" alt="あきおちゃん">
        <div class="chat-message-body">
          <div class="chat-speaker">あきおちゃん</div>
          <div class="chat-bubble">${chatEsc(text).replace(/\n/g,"<br>")}</div>
@@ -1627,7 +1627,7 @@ async function loadChatHistory(){
     if(!Array.isArray(rows) || rows.length === 0){
       wrap.innerHTML = `
         <div class="chat-empty" id="chatEmpty">
-          <img src="/static/chat-akio.jpg?v=810" class="chat-empty-avatar" alt="あきおちゃん">
+          <img src="/static/chat-akio.jpg?v=811" class="chat-empty-avatar" alt="あきおちゃん">
           <strong>なんか気になることあるか？</strong>
         </div>`;
       return;
@@ -1643,7 +1643,7 @@ async function loadChatHistory(){
 async function sendChat(){
  if(chatSending)return; const i=document.getElementById("chatInput"),m=i.value.trim(); if(!m)return;
  chatSending=true;document.getElementById("chatSendBtn").disabled=true;chatBubble("user",m);i.value="";
- const w=document.getElementById("chatMessages"),t=document.createElement("div");t.id="chatTyping";t.className="chat-row assistant";t.innerHTML='<div class="chat-assistant-wrap"><img class="chat-avatar" src="/static/chat-akio.jpg?v=810" alt="あきおちゃん"><div class="chat-message-body"><div class="chat-speaker">あきおちゃん</div><div class="chat-bubble">考え中・・・</div></div></div>';w.appendChild(t);
+ const w=document.getElementById("chatMessages"),t=document.createElement("div");t.id="chatTyping";t.className="chat-row assistant";t.innerHTML='<div class="chat-assistant-wrap"><img class="chat-avatar" src="/static/chat-akio.jpg?v=811" alt="あきおちゃん"><div class="chat-message-body"><div class="chat-speaker">あきおちゃん</div><div class="chat-bubble">考え中・・・</div></div></div>';w.appendChild(t);
  try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m})}),d=await r.json();t.remove();if(!r.ok)throw new Error(d.error||"送信失敗");chatBubble("assistant",d.answer);}
  catch(e){t.remove();alert(e.message||"相談の送信に失敗しました。");}
  finally{chatSending=false;document.getElementById("chatSendBtn").disabled=false;i.focus();}
