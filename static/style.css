@@ -185,3 +185,77 @@ textarea:focus,input:focus,select:focus{border-color:var(--aqua-deep);outline:no
     margin-top:15px;
   }
 }
+
+
+/* v8.0.2 スマホ下部メニュー：5項目を必ず1行固定 */
+.bottom-nav{
+  position:fixed !important;
+  left:0 !important;
+  right:0 !important;
+  bottom:0 !important;
+  width:100% !important;
+  max-width:none !important;
+  display:grid !important;
+  grid-template-columns:repeat(5, minmax(0, 1fr)) !important;
+  grid-template-rows:1fr !important;
+  grid-auto-flow:column !important;
+  gap:0 !important;
+  flex-wrap:nowrap !important;
+  align-items:stretch !important;
+  padding:6px 5px calc(6px + env(safe-area-inset-bottom)) !important;
+  box-sizing:border-box !important;
+  overflow:visible !important;
+  z-index:9999 !important;
+}
+
+.bottom-nav .nav-btn{
+  grid-row:1 !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:none !important;
+  margin:0 !important;
+  padding:7px 1px 6px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:3px !important;
+  white-space:nowrap !important;
+  overflow:hidden !important;
+  text-overflow:clip !important;
+  box-sizing:border-box !important;
+  font-size:11px !important;
+  line-height:1.1 !important;
+}
+
+.bottom-nav .nav-btn span{
+  display:block !important;
+  margin:0 !important;
+  font-size:20px !important;
+  line-height:1 !important;
+}
+
+.bottom-nav .nav-btn.active{
+  border-radius:16px !important;
+}
+
+/* かなり狭い端末でも2段目へ落とさない */
+@media (max-width:390px){
+  .bottom-nav{
+    padding-left:3px !important;
+    padding-right:3px !important;
+  }
+  .bottom-nav .nav-btn{
+    font-size:10px !important;
+    padding-left:0 !important;
+    padding-right:0 !important;
+  }
+  .bottom-nav .nav-btn span{
+    font-size:19px !important;
+  }
+}
+
+/* 固定メニューに本文が隠れないように */
+body{
+  padding-bottom:calc(82px + env(safe-area-inset-bottom)) !important;
+}
