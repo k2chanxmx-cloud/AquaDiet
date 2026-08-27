@@ -1225,31 +1225,75 @@ def _chat_recent_context():
             ctx[table]=[]
     return ctx
 
-@app.get("/api/chat/sessions")
-def chat_sessions_list():
-    return jsonify(safe_rows(supabase.table("chat_sessions").select("*").order("updated_at",desc=True).limit(30).execute()))
 
-@app.get("/api/chat/sessions/<int:session_id>/messages")
-def chat_messages_list(session_id):
-    return jsonify(safe_rows(supabase.table("chat_messages").select("*").eq("session_id",session_id).order("created_at").limit(200).execute()))
+def _main_chat_session_id():
+    """
+    v8.1: ユーザーにはセッションを意識させない。
+    保存上は既存テーブル互換のため1つの固定セッションを使う。
+    """
+    rows = safe_rows(
+        supabase.table("chat_sessions")
+        .select("*")
+        .eq("title", "AquaDiet main chat")
+        .limit(1)
+        .execute()
+    )
+    if rows:
+        return rows[0]["id"]
+
+    made = safe_rows(
+        supabase.table("chat_sessions")
+        .insert({"title": "AquaDiet main chat"})
+        .execute()
+    )
+    if not made:
+        raise RuntimeError("main chat session could not be created")
+    return made[0]["id"]
+
+
+@app.get("/api/chat/history")
+def chat_history():
+    """
+    旧セッション分も含めて、全メッセージを時系列で返す。
+    画面上は1本の長い会話として見せる。
+    """
+    rows = safe_rows(
+        supabase.table("chat_messages")
+        .select("id,role,content,created_at")
+        .order("created_at")
+        .limit(500)
+        .execute()
+    )
+    return jsonify(rows)
+
 
 @app.post("/api/chat")
 def chat_send():
-    body=request.get_json(silent=True) or {}
-    message=(body.get("message") or "").strip()
-    session_id=body.get("session_id")
+    body = request.get_json(silent=True) or {}
+    message = (body.get("message") or "").strip()
+
     if not message:
-        return jsonify({"error":"相談内容を入力してください"}),400
+        return jsonify({"error": "相談内容を入力してください"}), 400
 
-    if not session_id:
-        made=safe_rows(supabase.table("chat_sessions").insert({"title":message.replace("\n"," ")[:32]}).execute())
-        if not made: return jsonify({"error":"チャットを作成できませんでした"}),500
-        session_id=made[0]["id"]
+    main_session_id = _main_chat_session_id()
 
-    supabase.table("chat_messages").insert({"session_id":session_id,"role":"user","content":message}).execute()
-    history=safe_rows(supabase.table("chat_messages").select("role,content").eq("session_id",session_id).order("created_at").limit(30).execute())
+    supabase.table("chat_messages").insert({
+        "session_id": main_session_id,
+        "role": "user",
+        "content": message
+    }).execute()
 
-    instructions="""あなたはAquaDietの「あきおちゃん」。ユーザーと普段から話している親しい男性として返答する。
+    # AIには直近60メッセージを渡す。画面表示は全履歴。
+    history = safe_rows(
+        supabase.table("chat_messages")
+        .select("role,content,created_at")
+        .order("created_at", desc=True)
+        .limit(60)
+        .execute()
+    )
+    history.reverse()
+
+    instructions = """あなたはAquaDietの「あきおちゃん」。ユーザーと普段から話している親しい男性として返答する。
 
 【口調】
 ・最初から最後まで完全なタメ口。
@@ -1280,26 +1324,41 @@ def chat_send():
 - 判断材料が足りない時は、本当に必要な質問だけ1〜2個聞く。
 - しびれ・脱力、排尿排便の異常、発熱、重大な外傷、動けないほどの激痛など緊急性が疑われる場合だけ、短く医療機関への相談を勧める。
 - 危険サインが特に示されていないのに、毎回答で長い受診チェックリストを出さない。
-- 「休む」もトレーニングの一部として扱う。
+- 「休む」もトレーニングの一部として扱う。"""
 
-たとえば「腰痛がひどいけど明日キックボクシング行っていい？」なら、危険サインがなければ「その感じなら明日は休んどけ。腰痛いままキックボクシングはやめといた方がいいな。歩くだけでも悪化するなら、なおさら無理すんなよ。」程度の短さと口調で答える。"""
+    payload = {
+        "aquadiet_recent_records": _chat_recent_context(),
+        "conversation": [
+            {"role": x.get("role"), "content": x.get("content")}
+            for x in history
+        ]
+    }
 
-    payload={"aquadiet_recent_records":_chat_recent_context(),
-             "conversation":[{"role":x.get("role"),"content":x.get("content")} for x in history]}
     try:
-        response=client.responses.create(model=OPENAI_MODEL,instructions=instructions,
-            input=json.dumps(payload,ensure_ascii=False),reasoning={"effort":"minimal"},max_output_tokens=900)
-        answer=(response.output_text or "").strip()
-        if not answer: raise RuntimeError("empty response")
+        response = client.responses.create(
+            model=OPENAI_MODEL,
+            instructions=instructions,
+            input=json.dumps(payload, ensure_ascii=False),
+            reasoning={"effort": "minimal"},
+            max_output_tokens=900
+        )
+        answer = (response.output_text or "").strip()
+        if not answer:
+            raise RuntimeError("empty response")
     except Exception:
         app.logger.exception("chat generation failed")
-        return jsonify({"error":"あきおちゃんの返事を作れませんでした。少し時間をおいてもう一度試してください。"}),500
+        return jsonify({
+            "error": "あきおちゃんの返事を作れませんでした。少し時間をおいてもう一度試してください。"
+        }), 500
 
-    supabase.table("chat_messages").insert({"session_id":session_id,"role":"assistant","content":answer}).execute()
-    try:
-        supabase.table("chat_sessions").update({"updated_at":datetime.now(timezone.utc).isoformat()}).eq("id",session_id).execute()
-    except Exception: pass
-    return jsonify({"ok":True,"session_id":session_id,"answer":answer})
+    supabase.table("chat_messages").insert({
+        "session_id": main_session_id,
+        "role": "assistant",
+        "content": answer
+    }).execute()
+
+    return jsonify({"ok": True, "answer": answer})
+
 
 if __name__ == "__main__":
     app.run(debug=True)
