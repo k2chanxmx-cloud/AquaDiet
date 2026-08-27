@@ -392,3 +392,28 @@ body{
 #chatTab .section-head > div{
   width:100%;
 }
+
+
+/* v8.0.9 相談画面コンパクト化 */
+#chatTab .chat-card{
+  padding-bottom:16px;
+}
+#chatTab .chat-messages{
+  min-height:0 !important;
+  height:auto !important;
+  max-height:52vh !important;
+  padding-top:6px !important;
+  padding-bottom:8px !important;
+}
+#chatTab .chat-empty{
+  padding:4px 8px 10px !important;
+}
+#chatTab .chat-empty-avatar{
+  margin-bottom:8px !important;
+}
+#chatTab .chat-composer{
+  margin-top:0 !important;
+}
+#chatTab .chat-row{
+  margin:10px 0 !important;
+}
