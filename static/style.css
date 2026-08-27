@@ -417,3 +417,22 @@ body{
 #chatTab .chat-row{
   margin:10px 0 !important;
 }
+
+
+/* v8.0.11 相談画面下の謎余白修正
+   固定下部メニュー用の余白が app-shell + body で二重に確保されていたため一本化 */
+body{
+  padding-bottom:0 !important;
+}
+.app-shell{
+  padding-bottom:calc(78px + env(safe-area-inset-bottom)) !important;
+}
+
+/* 相談画面はカードの直後に余計な高さを作らない */
+#chatTab{
+  min-height:0 !important;
+  padding-bottom:0 !important;
+}
+#chatTab .chat-card{
+  margin-bottom:0 !important;
+}
