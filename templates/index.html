@@ -8,11 +8,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AquaDiet">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=711">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=712">
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
-  <link rel="manifest" href="/static/manifest.json?v=711">
-  <link rel="stylesheet" href="/static/style.css?v=v711">
+  <link rel="manifest" href="/static/manifest.json?v=712">
+  <link rel="stylesheet" href="/static/style.css?v=v712">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
@@ -1417,9 +1417,10 @@ async function loadNutrition(){
     const res=await fetch(`/api/nutrition?date=${encodeURIComponent(selectedDate)}`);
     if(!res.ok)return;
     const d=await res.json(),a=d.actual||{},t=d.targets;
-    document.getElementById("pfcProtein").textContent=`${Number(a.protein||0).toFixed(1)}g`;
-    document.getElementById("pfcFat").textContent=`${Number(a.fat||0).toFixed(1)}g`;
-    document.getElementById("pfcCarbs").textContent=`${Number(a.carbs||0).toFixed(1)}g`;
+    const hasPfc = Number(a.pfc_item_count || 0) > 0;
+    document.getElementById("pfcProtein").textContent=hasPfc ? `${Number(a.protein||0).toFixed(1)}g` : "—";
+    document.getElementById("pfcFat").textContent=hasPfc ? `${Number(a.fat||0).toFixed(1)}g` : "—";
+    document.getElementById("pfcCarbs").textContent=hasPfc ? `${Number(a.carbs||0).toFixed(1)}g` : "—";
     if(t){
       document.getElementById("pfcProteinTarget").textContent=`目標 ${t.protein_g}g`;
       document.getElementById("pfcFatTarget").textContent=`目標 ${t.fat_g}g`;

@@ -158,9 +158,54 @@ PFCは必須。その他の栄養素は不要。
                 instructions=system,
                 input=json.dumps({"foods": unknown}, ensure_ascii=False),
                 reasoning={"effort": "minimal"},
-                max_output_tokens=1600
+                max_output_tokens=1600,
+                text={
+                    "format": {
+                        "type": "json_schema",
+                        "name": "food_nutrition_analysis",
+                        "strict": True,
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "foods": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object",
+                                        "properties": {
+                                            "food_name": {"type": "string"},
+                                            "unit": {
+                                                "type": "string",
+                                                "enum": ["g", "ml", "個", "枚", "本", "杯", "食"]
+                                            },
+                                            "kcal_per_unit": {"type": "number"},
+                                            "protein_per_unit": {"type": "number"},
+                                            "fat_per_unit": {"type": "number"},
+                                            "carbs_per_unit": {"type": "number"},
+                                            "note": {"type": "string"}
+                                        },
+                                        "required": [
+                                            "food_name",
+                                            "unit",
+                                            "kcal_per_unit",
+                                            "protein_per_unit",
+                                            "fat_per_unit",
+                                            "carbs_per_unit",
+                                            "note"
+                                        ],
+                                        "additionalProperties": False
+                                    }
+                                }
+                            },
+                            "required": ["foods"],
+                            "additionalProperties": False
+                        }
+                    }
+                }
             )
-            rows = _extract_json_array(response.output_text)
+
+            parsed = json.loads(response.output_text or "{}")
+            rows = parsed.get("foods", [])
+            app.logger.info("Food nutrition analysis returned %s rows for %s requested foods.", len(rows), len(unknown))
 
             for r in rows:
                 food_name = str(r.get("food_name") or "").strip()
@@ -493,17 +538,20 @@ def save_day():
                 try:
                     kcal_per_unit = float(master_row.get("kcal_per_unit"))
 
-                    protein_per_unit = float(master_row.get("protein_per_unit") or 0)
-                    fat_per_unit = float(master_row.get("fat_per_unit") or 0)
-                    carbs_per_unit = float(master_row.get("carbs_per_unit") or 0)
-
                     factor = quantity / 100.0 if unit in ("g", "ml") else quantity
                     item_kcal = round(kcal_per_unit * factor, 1)
-                    item_protein = round(protein_per_unit * factor, 1)
-                    item_fat = round(fat_per_unit * factor, 1)
-                    item_carbs = round(carbs_per_unit * factor, 1)
-
                     total_calories += item_kcal
+
+                    # PFCは「未分析」を0g扱いしない。
+                    if master_needs_pfc(master_row):
+                        calorie_warnings.append(f"{food_name}（{unit}）: PFC分析できず")
+                    else:
+                        protein_per_unit = float(master_row.get("protein_per_unit"))
+                        fat_per_unit = float(master_row.get("fat_per_unit"))
+                        carbs_per_unit = float(master_row.get("carbs_per_unit"))
+                        item_protein = round(protein_per_unit * factor, 1)
+                        item_fat = round(fat_per_unit * factor, 1)
+                        item_carbs = round(carbs_per_unit * factor, 1)
                 except (TypeError, ValueError):
                     calorie_warnings.append(f"{food_name}: カロリー値が不正")
 
@@ -887,7 +935,7 @@ def backfill_pfc_master():
         "message": (
             "PFC補完が完了しました。"
             if remaining == 0
-            else f"{len(specs)}件補完しました。残り{remaining}件です。"
+            else f"{len(specs)}件を分析しました。PFC未補完が残り{remaining}件あります。"
         )
     })
 
@@ -908,8 +956,15 @@ def get_nutrition():
         supabase.table("meal_items").select("*").eq("log_date", selected_date).execute()
     )
 
-    actual = {"protein":0.0, "fat":0.0, "carbs":0.0}
+    actual = {"protein":0.0, "fat":0.0, "carbs":0.0, "pfc_item_count":0}
     for item in items:
+        has_pfc = any(
+            item.get(col) not in (None, "")
+            for col in ("item_protein", "item_fat", "item_carbs")
+        )
+        if has_pfc:
+            actual["pfc_item_count"] += 1
+
         for key, col in (("protein","item_protein"),("fat","item_fat"),("carbs","item_carbs")):
             try:
                 if item.get(col) not in (None, ""):
@@ -921,7 +976,12 @@ def get_nutrition():
         "weight": weight,
         "age": aquadiet_age(selected_day),
         "targets": nutrition_targets(weight, selected_day),
-        "actual": {k:round(v,1) for k,v in actual.items()}
+        "actual": {
+            "protein": round(actual["protein"], 1),
+            "fat": round(actual["fat"], 1),
+            "carbs": round(actual["carbs"], 1),
+            "pfc_item_count": int(actual["pfc_item_count"])
+        }
     })
 
 

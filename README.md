@@ -302,3 +302,12 @@ schema.sql末尾のv7.1 SQLをSupabaseで先に実行してください。
 - 1回20件ずつ補完してRender/OpenAIのタイムアウトを回避
 - 残件がある場合はボタンに残件数を表示
 - DB追加変更なし（v7.1のPFCカラム追加SQLだけ済んでいればOK）
+
+
+## v7.1.2 PFC保存修正
+- 食品PFC分析を自由文JSONからOpenAI Structured Outputs(JSON Schema)へ変更
+- JSONDecodeErrorでPFC分析が落ちる問題を修正
+- PFC未分析を0gとして表示せず「—」表示
+- 保存時にPFCが取れなかった食品は警告として扱う
+- Renderログに分析件数を出力
+- DB変更なし（v7.1 SQL実行済みならOK）
