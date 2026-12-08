@@ -70,7 +70,7 @@ def normalize_unit(unit):
 
 def get_food_master_map():
     rows = safe_rows(
-        supabase.table("food_calorie_master")
+        supabase.table("aquadiet_food_calorie_master")
         .select("*")
         .limit(5000)
         .execute()
@@ -253,7 +253,7 @@ PFCは必須。その他の栄養素は不要。
                     row["kcal_per_100g"] = round(kcal, 1)
 
                 existing = safe_rows(
-                    supabase.table("food_calorie_master")
+                    supabase.table("aquadiet_food_calorie_master")
                     .select("id")
                     .eq("normalized_name", row["normalized_name"])
                     .eq("unit", row["unit"])
@@ -261,9 +261,9 @@ PFCは必須。その他の栄養素は不要。
                     .execute()
                 )
                 if existing:
-                    supabase.table("food_calorie_master").update(row).eq("id", existing[0]["id"]).execute()
+                    supabase.table("aquadiet_food_calorie_master").update(row).eq("id", existing[0]["id"]).execute()
                 else:
-                    supabase.table("food_calorie_master").insert(row).execute()
+                    supabase.table("aquadiet_food_calorie_master").insert(row).execute()
 
         except Exception:
             app.logger.exception("Food calorie AI analysis failed. foods=%r", unknown)
@@ -273,10 +273,10 @@ PFCは必須。その他の栄養素は不要。
 
 def load_meals_with_items(selected_date):
     meals = safe_rows(
-        supabase.table("meal_logs").select("*").eq("log_date", selected_date).execute()
+        supabase.table("aquadiet_meal_logs").select("*").eq("log_date", selected_date).execute()
     )
     items = safe_rows(
-        supabase.table("meal_items").select("*").eq("log_date", selected_date).execute()
+        supabase.table("aquadiet_meal_items").select("*").eq("log_date", selected_date).execute()
     )
 
     by_meal = {}
@@ -410,14 +410,14 @@ def get_day(selected_date):
     ensure_db()
 
     daily = safe_rows(
-        supabase.table("daily_logs").select("*").eq("log_date", selected_date).limit(1).execute()
+        supabase.table("aquadiet_daily_logs").select("*").eq("log_date", selected_date).limit(1).execute()
     )
     meals = load_meals_with_items(selected_date)
     exercises = safe_rows(
-        supabase.table("exercise_logs").select("*").eq("log_date", selected_date).execute()
+        supabase.table("aquadiet_exercise_logs").select("*").eq("log_date", selected_date).execute()
     )
     soreness = safe_rows(
-        supabase.table("muscle_soreness_logs").select("*").eq("log_date", selected_date).execute()
+        supabase.table("aquadiet_muscle_soreness_logs").select("*").eq("log_date", selected_date).execute()
     )
 
     total_calories = round(
@@ -466,18 +466,18 @@ def save_day():
         "updated_at": datetime.utcnow().isoformat()
     }
     existing = safe_rows(
-        supabase.table("daily_logs").select("id").eq("log_date", selected_date).limit(1).execute()
+        supabase.table("aquadiet_daily_logs").select("id").eq("log_date", selected_date).limit(1).execute()
     )
     if existing:
-        supabase.table("daily_logs").update(daily_payload).eq("id", existing[0]["id"]).execute()
+        supabase.table("aquadiet_daily_logs").update(daily_payload).eq("id", existing[0]["id"]).execute()
     else:
-        supabase.table("daily_logs").insert(daily_payload).execute()
+        supabase.table("aquadiet_daily_logs").insert(daily_payload).execute()
 
     # Replace child rows for this date.
-    supabase.table("meal_items").delete().eq("log_date", selected_date).execute()
-    supabase.table("meal_logs").delete().eq("log_date", selected_date).execute()
-    supabase.table("exercise_logs").delete().eq("log_date", selected_date).execute()
-    supabase.table("muscle_soreness_logs").delete().eq("log_date", selected_date).execute()
+    supabase.table("aquadiet_meal_items").delete().eq("log_date", selected_date).execute()
+    supabase.table("aquadiet_meal_logs").delete().eq("log_date", selected_date).execute()
+    supabase.table("aquadiet_exercise_logs").delete().eq("log_date", selected_date).execute()
+    supabase.table("aquadiet_muscle_soreness_logs").delete().eq("log_date", selected_date).execute()
 
     total_calories = 0.0
     calorie_warnings = []
@@ -506,7 +506,7 @@ def save_day():
 
         joined_names = "、".join(x[0] for x in valid_items if x[0])
         inserted = safe_rows(
-            supabase.table("meal_logs").insert({
+            supabase.table("aquadiet_meal_logs").insert({
                 "log_date": selected_date,
                 "meal_type": meal_type,
                 "meal_text": joined_names,
@@ -570,7 +570,7 @@ def save_day():
             })
 
         if item_rows:
-            supabase.table("meal_items").insert(item_rows).execute()
+            supabase.table("aquadiet_meal_items").insert(item_rows).execute()
 
     # Exercise rows
     exercise_rows = []
@@ -596,17 +596,17 @@ def save_day():
                 })
 
     if exercise_rows:
-        supabase.table("exercise_logs").insert(exercise_rows).execute()
+        supabase.table("aquadiet_exercise_logs").insert(exercise_rows).execute()
 
     soreness_rows = [
         {"log_date": selected_date, "muscle_name": str(x).strip()}
         for x in soreness if str(x).strip()
     ]
     if soreness_rows:
-        supabase.table("muscle_soreness_logs").insert(soreness_rows).execute()
+        supabase.table("aquadiet_muscle_soreness_logs").insert(soreness_rows).execute()
 
     total_calories = round(total_calories, 1)
-    supabase.table("daily_logs").update({
+    supabase.table("aquadiet_daily_logs").update({
         "total_calories": total_calories,
         "updated_at": datetime.utcnow().isoformat()
     }).eq("log_date", selected_date).execute()
@@ -628,20 +628,20 @@ def ai_comment():
     selected_date = payload["date"]
 
     daily = safe_rows(
-        supabase.table("daily_logs").select("*").eq("log_date", selected_date).limit(1).execute()
+        supabase.table("aquadiet_daily_logs").select("*").eq("log_date", selected_date).limit(1).execute()
     )
     # AIコメントでは meal_logs だけでなく、食品ごとの meal_items まで読み込む
     meals = load_meals_with_items(selected_date)
     exercises = safe_rows(
-        supabase.table("exercise_logs").select("*").eq("log_date", selected_date).execute()
+        supabase.table("aquadiet_exercise_logs").select("*").eq("log_date", selected_date).execute()
     )
     soreness = safe_rows(
-        supabase.table("muscle_soreness_logs").select("*").eq("log_date", selected_date).execute()
+        supabase.table("aquadiet_muscle_soreness_logs").select("*").eq("log_date", selected_date).execute()
     )
 
     previous_weight = None
     prev = safe_rows(
-        supabase.table("daily_logs")
+        supabase.table("aquadiet_daily_logs")
         .select("weight,log_date")
         .lt("log_date", selected_date)
         .not_.is_("weight", "null")
@@ -829,12 +829,12 @@ def ai_comment():
         comment = "今日はうまくコメントを作れなかった。もう一回保存してみろ。"
 
     existing = safe_rows(
-        supabase.table("daily_logs").select("id").eq("log_date", selected_date).limit(1).execute()
+        supabase.table("aquadiet_daily_logs").select("id").eq("log_date", selected_date).limit(1).execute()
     )
     if existing:
-        supabase.table("daily_logs").update({"ai_comment": comment}).eq("id", existing[0]["id"]).execute()
+        supabase.table("aquadiet_daily_logs").update({"ai_comment": comment}).eq("id", existing[0]["id"]).execute()
     else:
-        supabase.table("daily_logs").insert({
+        supabase.table("aquadiet_daily_logs").insert({
             "log_date": selected_date,
             "ai_comment": comment,
             "updated_at": datetime.utcnow().isoformat()
@@ -885,7 +885,7 @@ def backfill_pfc_master():
     limit = 20
 
     rows = safe_rows(
-        supabase.table("food_calorie_master")
+        supabase.table("aquadiet_food_calorie_master")
         .select("*")
         .order("id")
         .limit(5000)
@@ -920,7 +920,7 @@ def backfill_pfc_master():
 
     # Count remaining after analysis.
     refreshed = safe_rows(
-        supabase.table("food_calorie_master")
+        supabase.table("aquadiet_food_calorie_master")
         .select("*")
         .order("id")
         .limit(5000)
@@ -949,11 +949,11 @@ def get_nutrition():
         selected_day = datetime.now(JST).date()
 
     daily = safe_rows(
-        supabase.table("daily_logs").select("*").eq("log_date", selected_date).limit(1).execute()
+        supabase.table("aquadiet_daily_logs").select("*").eq("log_date", selected_date).limit(1).execute()
     )
     weight = daily[0].get("weight") if daily else None
     items = safe_rows(
-        supabase.table("meal_items").select("*").eq("log_date", selected_date).execute()
+        supabase.table("aquadiet_meal_items").select("*").eq("log_date", selected_date).execute()
     )
 
     actual = {"protein":0.0, "fat":0.0, "carbs":0.0, "pfc_item_count":0}
@@ -995,9 +995,9 @@ def get_analysis():
     today_jst = datetime.now(JST).date()
     start_date = None if days_int is None else (today_jst - timedelta(days=days_int-1)).isoformat()
 
-    dq = supabase.table("daily_logs").select("*").order("log_date")
-    iq = supabase.table("meal_items").select("*").order("log_date")
-    eq = supabase.table("exercise_logs").select("*").order("log_date")
+    dq = supabase.table("aquadiet_daily_logs").select("*").order("log_date")
+    iq = supabase.table("aquadiet_meal_items").select("*").order("log_date")
+    eq = supabase.table("aquadiet_exercise_logs").select("*").order("log_date")
     if start_date:
         dq=dq.gte("log_date",start_date); iq=iq.gte("log_date",start_date); eq=eq.gte("log_date",start_date)
     daily=safe_rows(dq.execute()); items=safe_rows(iq.execute()); exercises=safe_rows(eq.execute())
@@ -1056,13 +1056,13 @@ def get_analysis():
 def weekly_comment():
     end=datetime.now(JST).date(); start=end-timedelta(days=6)
     ss,es=start.isoformat(),end.isoformat()
-    daily=safe_rows(supabase.table("daily_logs").select("*").gte("log_date",ss).lte("log_date",es).order("log_date").execute())
+    daily=safe_rows(supabase.table("aquadiet_daily_logs").select("*").gte("log_date",ss).lte("log_date",es).order("log_date").execute())
     meals=[]
     for n in range(7):
         d=(start+timedelta(days=n)).isoformat()
         m=load_meals_with_items(d)
         if m: meals.append({"date":d,"meals":m})
-    exercises=safe_rows(supabase.table("exercise_logs").select("*").gte("log_date",ss).lte("log_date",es).order("log_date").execute())
+    exercises=safe_rows(supabase.table("aquadiet_exercise_logs").select("*").gte("log_date",ss).lte("log_date",es).order("log_date").execute())
     payload={"period":{"start":ss,"end":es},"daily_logs":daily,"meals":meals,"exercises":exercises}
     system="""あなたは「あきおちゃん」。AquaDietの直近7日間を俯瞰して300〜500字程度でコメントする。
 体重は単日の上下だけで断定せず1週間の傾向を見る。食事は各食品名・量・単位を実際の記録として読む。
@@ -1080,7 +1080,7 @@ DB名・カラム名・JSONなど内部仕様は絶対に口にしない。"""
 def get_tweet(selected_date):
     ensure_db()
     rows = safe_rows(
-        supabase.table("tweet_logs").select("*").eq("log_date", selected_date).limit(1).execute()
+        supabase.table("aquadiet_tweet_logs").select("*").eq("log_date", selected_date).limit(1).execute()
     )
     return jsonify(rows[0] if rows else None)
 
@@ -1092,21 +1092,21 @@ def generate_tweet():
     selected_date = payload["date"]
 
     daily = safe_rows(
-        supabase.table("daily_logs").select("*").eq("log_date", selected_date).limit(1).execute()
+        supabase.table("aquadiet_daily_logs").select("*").eq("log_date", selected_date).limit(1).execute()
     )
     meals = load_meals_with_items(selected_date)
     exercises = safe_rows(
-        supabase.table("exercise_logs").select("*").eq("log_date", selected_date).execute()
+        supabase.table("aquadiet_exercise_logs").select("*").eq("log_date", selected_date).execute()
     )
     soreness = safe_rows(
-        supabase.table("muscle_soreness_logs").select("*").eq("log_date", selected_date).execute()
+        supabase.table("aquadiet_muscle_soreness_logs").select("*").eq("log_date", selected_date).execute()
     )
 
     weight = daily[0].get("weight") if daily else None
     tweet_text = build_tweet_text(selected_date, weight, meals, exercises, soreness)
 
     existing = safe_rows(
-        supabase.table("tweet_logs").select("id").eq("log_date", selected_date).limit(1).execute()
+        supabase.table("aquadiet_tweet_logs").select("id").eq("log_date", selected_date).limit(1).execute()
     )
 
     row = {
@@ -1116,9 +1116,9 @@ def generate_tweet():
     }
 
     if existing:
-        supabase.table("tweet_logs").update(row).eq("id", existing[0]["id"]).execute()
+        supabase.table("aquadiet_tweet_logs").update(row).eq("id", existing[0]["id"]).execute()
     else:
-        supabase.table("tweet_logs").insert(row).execute()
+        supabase.table("aquadiet_tweet_logs").insert(row).execute()
 
     return jsonify({"tweet_text": tweet_text, "count": len(tweet_text)})
 
@@ -1147,7 +1147,7 @@ def save_tweet():
         tweet_text = body + suffix
 
     existing = safe_rows(
-        supabase.table("tweet_logs").select("id").eq("log_date", selected_date).limit(1).execute()
+        supabase.table("aquadiet_tweet_logs").select("id").eq("log_date", selected_date).limit(1).execute()
     )
 
     row = {
@@ -1157,9 +1157,9 @@ def save_tweet():
     }
 
     if existing:
-        supabase.table("tweet_logs").update(row).eq("id", existing[0]["id"]).execute()
+        supabase.table("aquadiet_tweet_logs").update(row).eq("id", existing[0]["id"]).execute()
     else:
-        supabase.table("tweet_logs").insert(row).execute()
+        supabase.table("aquadiet_tweet_logs").insert(row).execute()
 
     return jsonify({"ok": True, "count": len(tweet_text), "tweet_text": tweet_text})
 
@@ -1167,7 +1167,7 @@ def save_tweet():
 def list_tweets():
     ensure_db()
     rows = safe_rows(
-        supabase.table("tweet_logs")
+        supabase.table("aquadiet_tweet_logs")
         .select("log_date,tweet_text,updated_at")
         .order("log_date", desc=True)
         .limit(90)
@@ -1180,7 +1180,7 @@ def list_tweets():
 def history():
     ensure_db()
     rows = safe_rows(
-        supabase.table("daily_logs")
+        supabase.table("aquadiet_daily_logs")
         .select("log_date,weight,ai_comment")
         .order("log_date", desc=True)
         .limit(60)
@@ -1193,7 +1193,7 @@ def history():
 def weights():
     ensure_db()
     rows = safe_rows(
-        supabase.table("daily_logs")
+        supabase.table("aquadiet_daily_logs")
         .select("log_date,weight")
         .not_.is_("weight", "null")
         .order("log_date")
@@ -1215,12 +1215,12 @@ def _chat_recent_context():
     queries=[
       ("daily_logs","log_date,weight,daily_memo",14),
       ("meal_logs","id,log_date,meal_type,meal_text,vomited",40),
-      ("meal_items","log_date,meal_type,food_name,quantity,unit,item_kcal,item_protein,item_fat,item_carbs",100),
+      ("meal_items","log_date,meal_log_id,food_name,quantity,unit,item_kcal,item_protein,item_fat,item_carbs",100),
       ("exercise_logs","log_date,exercise_type,amount,unit,memo",50),
     ]
     for table,cols,limit in queries:
         try:
-            ctx[table]=safe_rows(supabase.table(table).select(cols).order("log_date",desc=True).limit(limit).execute())
+            ctx[table]=safe_rows(supabase.table("aquadiet_" + table).select(cols).order("log_date",desc=True).limit(limit).execute())
         except Exception:
             ctx[table]=[]
     return ctx
@@ -1232,7 +1232,7 @@ def _main_chat_session_id():
     保存上は既存テーブル互換のため1つの固定セッションを使う。
     """
     rows = safe_rows(
-        supabase.table("chat_sessions")
+        supabase.table("aquadiet_chat_sessions")
         .select("*")
         .eq("title", "AquaDiet main chat")
         .limit(1)
@@ -1242,7 +1242,7 @@ def _main_chat_session_id():
         return rows[0]["id"]
 
     made = safe_rows(
-        supabase.table("chat_sessions")
+        supabase.table("aquadiet_chat_sessions")
         .insert({"title": "AquaDiet main chat"})
         .execute()
     )
@@ -1258,7 +1258,7 @@ def chat_history():
     画面上は1本の長い会話として見せる。
     """
     rows = safe_rows(
-        supabase.table("chat_messages")
+        supabase.table("aquadiet_chat_messages")
         .select("id,role,content,created_at")
         .order("created_at")
         .limit(500)
@@ -1277,7 +1277,7 @@ def chat_send():
 
     main_session_id = _main_chat_session_id()
 
-    supabase.table("chat_messages").insert({
+    supabase.table("aquadiet_chat_messages").insert({
         "session_id": main_session_id,
         "role": "user",
         "content": message
@@ -1285,7 +1285,7 @@ def chat_send():
 
     # AIには直近60メッセージを渡す。画面表示は全履歴。
     history = safe_rows(
-        supabase.table("chat_messages")
+        supabase.table("aquadiet_chat_messages")
         .select("role,content,created_at")
         .order("created_at", desc=True)
         .limit(60)
@@ -1351,7 +1351,7 @@ def chat_send():
             "error": "あきおちゃんの返事を作れませんでした。少し時間をおいてもう一度試してください。"
         }), 500
 
-    supabase.table("chat_messages").insert({
+    supabase.table("aquadiet_chat_messages").insert({
         "session_id": main_session_id,
         "role": "assistant",
         "content": answer
