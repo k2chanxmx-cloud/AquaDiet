@@ -436,3 +436,5 @@ body{
 #chatTab .chat-card{
   margin-bottom:0 !important;
 }
+
+.akio-bubble-row{display:flex;align-items:flex-start;gap:12px;margin:12px 0}.akio-bubble-row img{width:90px;height:125px;object-fit:contain;object-position:top;flex:none}.akio-bubble{flex:1;min-width:0;background:#edf7f3;border-radius:14px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;color:#243b35}.akio-training-card button,#trainingSaveAI{margin-top:10px}.bottom-nav svg{display:block;margin:auto}@media(max-width:400px){.akio-bubble-row img{width:65px;height:100px}}

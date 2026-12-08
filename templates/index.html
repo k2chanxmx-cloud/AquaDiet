@@ -682,7 +682,7 @@ body{
         <div class="coach-visual">
           <h2 class="coach-title">🌟あきおちゃんからのコメント🌟</h2>
           <div class="character-wrap">
-            <img src="/static/character.webp" alt="あきおちゃん" class="character-silhouette">
+            <img src="/static/akio_calorie.png" alt="あきおちゃん" class="character-silhouette">
           </div>
         </div>
 
@@ -737,20 +737,20 @@ body{
         <h2>🌟 あきおちゃん週間コメント</h2>
         <p class="subtle">直近7日分の体重・食事・カロリー・運動をまとめて見てもらいます。</p>
         <button id="weeklyCommentBtn" class="primary-button" type="button" onclick="generateWeeklyComment()">今週を見てもらう</button>
-        <div id="weeklyComment" class="weekly-comment">まだ週間コメントはありません。</div>
+        <div class="akio-bubble-row"><img src="/static/akio_calorie.png" alt="あきおちゃん"><div id="weeklyComment" class="akio-bubble">まだ週間コメントはありません。</div></div>
       </section>
-    </section>
+<section class="card akio-training-card"><h2>あきおちゃんの週間筋トレ分析</h2><div class="akio-bubble-row"><img src="/static/akio_training.png" alt="あきおちゃん"><div id="trainingWeeklyComment" class="akio-bubble" aria-live="polite">まだコメントはありません。</div></div><button id="trainingWeeklyBtn" class="primary-button" onclick="generateTrainingWeekly()">直近7日間を見てもらう</button></section>    </section>
 
     <section id="trainingTab" class="tab-panel">
-      <section class="card"><h2>💪 筋トレ記録</h2><p class="subtle">使用した器具だけ選択してください。</p><div id="trainingRows"></div></section>
-      <section class="card"><h2>筋肉痛</h2><textarea id="trainingSoreness" placeholder="部位・程度など"></textarea><h2>メモ</h2><textarea id="trainingMemo" placeholder="膝の違和感など"></textarea><button id="trainingSave" class="primary-button" onclick="saveTraining()" disabled>まとめて保存</button></section>
-    </section>
+      <section class="card"><h2>筋トレ記録</h2><p class="subtle">使用した器具だけ選択してください。</p><div id="trainingRows"></div></section>
+      <section class="card"><h2>筋肉痛</h2><textarea id="trainingSoreness" placeholder="部位・程度など"></textarea><h2>メモ</h2><textarea id="trainingMemo" placeholder="膝の違和感など"></textarea><button id="trainingSave" class="primary-button" onclick="saveTraining()" disabled>記録だけ保存</button><button id="trainingSaveAI" class="primary-button" onclick="saveTraining(true)" disabled>記録保存＋AIコメント生成</button></section>
+<section class="card akio-training-card"><h2>あきおちゃんの筋トレ評価</h2><div class="akio-bubble-row"><img src="/static/akio_training.png" alt="あきおちゃん"><div id="trainingComment" class="akio-bubble" aria-live="polite">まだコメントはありません。</div></div></section>    </section>
   </main>
 
   <nav class="bottom-nav">
-  <button type="button" class="nav-btn active" data-tab="todayTab"><span>🍽️</span>カロリー記録</button>
-  <button type="button" class="nav-btn" data-tab="trainingTab"><span>💪</span>筋トレ記録</button>
-  <button type="button" class="nav-btn" data-tab="analysisTab"><span>📊</span>分析</button>
+  <button type="button" class="nav-btn active" data-tab="todayTab"><span><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M20 3c-4 0-5 5-5 9h5m0-9v18"/></svg></span>カロリー記録</button>
+  <button type="button" class="nav-btn" data-tab="trainingTab"><span><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M4 9l5-5M2 7l5-5M15 20l5-5M17 22l5-5M7 12l5-5M12 17l5-5"/></svg></span>筋トレ記録</button>
+  <button type="button" class="nav-btn" data-tab="analysisTab"><span><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18M8 16v-5M13 16V7M18 16V4"/></svg></span>分析</button>
 </nav>
 
 <script>
@@ -1182,7 +1182,7 @@ document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click
 document.getElementById("datePicker").addEventListener("change", function() {
   const selectedDate = this.value;
   if (!selectedDate) return;
-  window.location.href = "/?date=" + encodeURIComponent(selectedDate);
+  window.location.href = "/?date=" + encodeURIComponent(selectedDate) + (document.getElementById("trainingTab").classList.contains("active") ? "&tab=training" : "");
 });
 function toast(text) {
   const x = document.createElement("div");
@@ -1416,6 +1416,6 @@ async function backfillPFC(){
 </script>
 
 
-<script src="/static/training.js?v=900"></script>
+<script src="/static/training.js?v=910"></script>
 </body>
 </html>

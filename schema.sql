@@ -264,3 +264,5 @@ create table if not exists public.aquadiet_training_days (
 alter table public.aquadiet_training_days enable row level security;
 revoke all on public.aquadiet_training_days from anon, authenticated;
 grant select, insert, update, delete on public.aquadiet_training_days to service_role;
+
+alter table public.aquadiet_training_days add column if not exists ai_comment text not null default '';
