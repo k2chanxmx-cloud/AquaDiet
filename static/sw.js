@@ -1,8 +1,9 @@
-const CACHE = "aquadiet-pwa-v913";
+const CACHE = "aquadiet-pwa-v920";
 
 const STATIC_ASSETS = [
   "/static/style.css?v=911",
-  "/static/training.js?v=913",
+  "/static/training.js?v=920",
+  "/static/plan.js?v=920",
   "/static/akio_calorie.png",
   "/static/akio_training.png",
   "/static/icon-192.png?v=813",
