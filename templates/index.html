@@ -540,13 +540,13 @@ body{
 <style>.bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr)) !important}.train-row{border:1px solid #cce5dd;border-radius:14px;padding:12px;margin:10px 0}.train-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.train-fields[hidden]{display:none}.train-fields input,.train-fields select{width:100%;min-width:0}.train-row label{font-size:13px}.train-row input[type=checkbox]{width:auto}.train-row small{display:block;margin-top:6px;color:#52766d}</style><style>.coach-card .coach-action{padding:0 16px 16px}.coach-card .coach-title{position:static!important; margin:0 0 12px!important}.coach-card .character-wrap{flex-shrink:0!important}.coach-card .character-silhouette{max-height:100%!important}.coach-card .ai-comment-text{overflow-wrap:anywhere!important}</style></head>
 <body>
 <main class="app-shell">
-    <span id="buildMarker" style="display:none">AquaDiet-index-v2.5</span>
+    <span id="buildMarker" style="display:none">AquaDiet-v9.2.1</span>
     <header class="topbar">
       <div>
         <div class="eyebrow">AQUADIET</div>
         <h1>今日の記録</h1>
       </div>
-      <button type="button" onclick="settings92()" aria-label="プロフィール設定">⚙</button><input id="datePicker" type="date" value="{{ selected_date }}">
+      <button type="button" onclick="window.openSettings92()" aria-label="プロフィール設定">⚙</button><input id="datePicker" type="date" value="{{ selected_date }}">
     </header>
 
     <section id="todayTab" class="tab-panel active">
@@ -665,8 +665,8 @@ body{
 <section class="coach-card"><div class="coach-visual"><h2 class="coach-title">あきおちゃんの筋トレ評価</h2><div class="character-wrap"><img src="/static/akio_training.png" alt="あきおちゃん" class="character-silhouette"></div></div><div id="trainingComment" class="ai-comment-text" aria-live="polite">まだコメントはありません。</div></section>    </section>
   </main>
 
-<section id="planTab" class="tab-panel"><section class="card"><h2>週間プラン</h2><button onclick="settings92()">プロフィール設定</button><p>対象週（月曜日）</p><input type="date" id="week92" onchange="this.value=week92(this.value);loadPlan92()"><button onclick="$92('week92').value=shift92($92('week92').value,7);loadPlan92()">翌週</button><button onclick="$92('week92').value=shift92($92('week92').value,-7);loadPlan92()">前週</button><h2>確定プラン</h2><div id="approved92"></div><h2>あきおちゃんの提案</h2><div id="draft92"></div><button class="primary-button" data-action92 onclick="action92('generate')">AIに提案してもらう</button><button class="primary-button" id="approve92" data-action92 onclick="action92('approve')" disabled>承認して確定</button><p id="status92"></p></section></section>
-<dialog id="settings92" style="width:min(90vw,480px);max-height:85vh;overflow:auto;border:1px solid #cce5dd;border-radius:16px;padding:18px"><h2>プロフィール設定</h2><p>最新体重：<span id="p92_weight"></span></p><label>身長 cm<input id="p92_height" type="number" step="0.1"></label><label>生年月日<input id="p92_birth" type="date"></label><label>目標体重 kg<input id="p92_goal" type="number" step="0.1"></label><label>目標達成日<input id="p92_deadline" type="date"></label><label>開始日<input id="p92_start" type="date"></label><label>滞在時間（分）<input id="p92_duration" type="number"></label><p>通う曜日</p><div id="days92"></div><p>医療者から許可された種目のみ選択</p><div id="machines92"></div><label>運動制限<textarea id="p92_limits"></textarea></label><button class="primary-button" onclick="saveProfile92()">保存</button><button onclick="$92('settings92').close()">閉じる</button></dialog>
+<section id="planTab" class="tab-panel"><section class="card"><h2>週間プラン</h2><button onclick="window.openSettings92()">プロフィール設定</button><p>対象週（月曜日）</p><input type="date" id="week92" onchange="this.value=week92(this.value);loadPlan92()"><button onclick="$92('week92').value=shift92($92('week92').value,7);loadPlan92()">翌週</button><button onclick="$92('week92').value=shift92($92('week92').value,-7);loadPlan92()">前週</button><h2>確定プラン</h2><div id="approved92"></div><h2>あきおちゃんの提案</h2><div id="draft92"></div><button class="primary-button" data-action92 onclick="action92('generate')">AIに提案してもらう</button><button class="primary-button" id="approve92" data-action92 onclick="action92('approve')" disabled>承認して確定</button><p id="status92"></p></section></section>
+<dialog id="settings92" style="width:min(90vw,480px);max-height:85vh;overflow:auto;border:1px solid #cce5dd;border-radius:16px;padding:18px"><h2>プロフィール設定</h2><p id="profileStatus92" role="status"></p><p>最新体重：<span id="p92_weight"></span></p><label>身長 cm<input id="p92_height" type="number" step="0.1"></label><label>生年月日<input id="p92_birth" type="date"></label><label>目標体重 kg<input id="p92_goal" type="number" step="0.1"></label><label>目標達成日<input id="p92_deadline" type="date"></label><label>開始日<input id="p92_start" type="date"></label><label>滞在時間（分）<input id="p92_duration" type="number"></label><p>通う曜日</p><div id="days92"></div><p>医療者から許可された種目のみ選択</p><div id="machines92"></div><label>運動制限<textarea id="p92_limits"></textarea></label><button id="profileSave92" class="primary-button" onclick="saveProfile92()" disabled>保存</button><button onclick="$92('settings92').close()">閉じる</button></dialog>
   <nav class="bottom-nav">
   <button type="button" class="nav-btn active" data-tab="todayTab"><span><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M20 3c-4 0-5 5-5 9h5m0-9v18"/></svg></span>カロリー記録</button>
   <button type="button" class="nav-btn" data-tab="trainingTab"><span><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M4 9l5-5M2 7l5-5M15 20l5-5M17 22l5-5M7 12l5-5M12 17l5-5"/></svg></span>筋トレ記録</button>
@@ -1316,7 +1316,7 @@ async function backfillPFC(){
 
 
 <script src="/static/training.js?v=920"></script>
-<script src="/static/plan.js?v=920"></script>
+<script src="/static/plan.js?v=921"></script>
 <script>if(new URLSearchParams(location.search).get("tab")==="training")todayPlan92();</script>
 </body>
 </html>
