@@ -29,7 +29,7 @@ client = OpenAI(
 
 AKIO_KNEE_CONTEXT = """
 【ユーザーの恒常的な身体状況・最優先の運動制約】
-右膝の前十字靭帯（ACL）が完全断裂しており、ランニングはできない。
+右膝の靭帯が完全断裂しており、ランニングはできない。
 運動は主治医・理学療法士から許可された範囲の無理のない歩行や軽いジム運動に限る。
 ランニング、ジャンプ、急な方向転換、膝に負荷のかかる運動を提案・強要しない。
 痛み、腫れ、不安定感があれば運動を中止し、必要に応じて医療者に相談するよう伝える。
@@ -319,92 +319,6 @@ def load_meals_with_items(selected_date):
     return meals
 
 
-def build_tweet_text(selected_date, weight, meals, exercises, soreness):
-    """Build a compact daily summary within 140 chars including fixed hashtag."""
-    hashtag = "#じゃない方ダイエット"
-
-    try:
-        d = datetime.strptime(selected_date, "%Y-%m-%d")
-        date_label = f"{d.month}/{d.day}"
-    except Exception:
-        date_label = selected_date
-
-    meal_labels = {"朝食": "朝", "昼食": "昼", "夕飯": "夜", "間食": "間", "夜食": "夜食"}
-    lines = [date_label]
-
-    if weight not in (None, ""):
-        lines.append(f"⚖️{weight}kg")
-
-    grouped = {}
-    for meal in meals or []:
-        meal_type = meal.get("meal_type") or ""
-        names = [
-            (item.get("food_name") or "").strip()
-            for item in (meal.get("items") or [])
-            if (item.get("food_name") or "").strip()
-        ]
-        if names:
-            grouped.setdefault(meal_type, []).extend(names)
-
-    for meal_type in ["朝食", "昼食", "夕飯", "間食", "夜食"]:
-        vals = grouped.get(meal_type)
-        if vals:
-            lines.append(f"{meal_labels[meal_type]}:{'・'.join(vals)}")
-
-    ex_texts = []
-    for e in exercises or []:
-        name = (e.get("exercise_type") or "").strip()
-        memo = (e.get("memo") or "").strip()
-        amount = e.get("amount")
-        unit = (e.get("unit") or ("分" if name in ("ランニング", "ジム", "キックボクシングジム") else "回")).strip()
-        if name:
-            amount_text = f"{amount}{unit}" if amount not in (None, "") else ""
-            detail = "".join([
-                f" {amount_text}" if amount_text else "",
-                f" {memo}" if memo else ""
-            ])
-            ex_texts.append(name + detail)
-
-    if ex_texts:
-        lines.append("🏃" + "・".join(ex_texts))
-
-    sore_names = [(s.get("muscle_name") or "").strip() for s in (soreness or [])]
-    sore_names = [x for x in sore_names if x]
-    if sore_names:
-        lines.append("💪" + "・".join(sore_names))
-
-    def with_tag(body_lines):
-        body = "\n".join(body_lines).rstrip()
-        return f"{body}\n\n{hashtag}"
-
-    text = with_tag(lines)
-    if len(text) <= 140:
-        return text
-
-    compact = [date_label]
-    if weight not in (None, ""):
-        compact.append(f"⚖️{weight}kg")
-    for meal_type in ["朝食", "昼食", "夕飯", "間食", "夜食"]:
-        vals = grouped.get(meal_type)
-        if vals:
-            compact.append(f"{meal_labels[meal_type]}:{_shorten('・'.join(vals), 14)}")
-    if ex_texts:
-        compact.append("🏃" + _shorten("・".join(ex_texts), 18))
-    if sore_names:
-        compact.append("💪" + _shorten("・".join(sore_names), 16))
-
-    text = with_tag(compact)
-    if len(text) <= 140:
-        return text
-
-    suffix = f"\n\n{hashtag}"
-    body_limit = 140 - len(suffix)
-    body = "\n".join(compact)
-    if len(body) > body_limit:
-        body = body[:max(0, body_limit - 1)] + "…"
-    return body + suffix
-
-
 @app.route("/")
 def index():
     selected_date = request.args.get("date") or datetime.now(JST).date().isoformat()
@@ -487,8 +401,6 @@ def save_day():
     # Replace child rows for this date.
     supabase.table("aquadiet_meal_items").delete().eq("log_date", selected_date).execute()
     supabase.table("aquadiet_meal_logs").delete().eq("log_date", selected_date).execute()
-    supabase.table("aquadiet_exercise_logs").delete().eq("log_date", selected_date).execute()
-    supabase.table("aquadiet_muscle_soreness_logs").delete().eq("log_date", selected_date).execute()
 
     total_calories = 0.0
     calorie_warnings = []
@@ -583,39 +495,6 @@ def save_day():
         if item_rows:
             supabase.table("aquadiet_meal_items").insert(item_rows).execute()
 
-    # Exercise rows
-    exercise_rows = []
-    for e in exercises:
-        etype = e.get("exercise_type")
-        amount = e.get("amount")
-        unit = (e.get("unit") or ("分" if etype in ("ランニング", "ジム", "キックボクシングジム") else "回")).strip()
-        memo = (e.get("memo") or "").strip()
-
-        if etype in EXERCISES:
-            try:
-                amount_value = int(amount) if amount not in (None, "") else None
-            except (TypeError, ValueError):
-                amount_value = None
-
-            if amount_value is not None or memo:
-                exercise_rows.append({
-                    "log_date": selected_date,
-                    "exercise_type": etype,
-                    "amount": amount_value,
-                    "unit": unit,
-                    "memo": memo
-                })
-
-    if exercise_rows:
-        supabase.table("aquadiet_exercise_logs").insert(exercise_rows).execute()
-
-    soreness_rows = [
-        {"log_date": selected_date, "muscle_name": str(x).strip()}
-        for x in soreness if str(x).strip()
-    ]
-    if soreness_rows:
-        supabase.table("aquadiet_muscle_soreness_logs").insert(soreness_rows).execute()
-
     total_calories = round(total_calories, 1)
     supabase.table("aquadiet_daily_logs").update({
         "total_calories": total_calories,
@@ -650,6 +529,9 @@ def ai_comment():
         supabase.table("aquadiet_muscle_soreness_logs").select("*").eq("log_date", selected_date).execute()
     )
 
+    new_training = training_rows(selected_date, selected_date)
+    exercises += training_exercises(new_training)
+    soreness += [{"muscle_name":r["soreness"]} for r in new_training if r.get("soreness")]
     previous_weight = None
     prev = safe_rows(
         supabase.table("aquadiet_daily_logs")
@@ -1011,7 +893,7 @@ def get_analysis():
     eq = supabase.table("aquadiet_exercise_logs").select("*").order("log_date")
     if start_date:
         dq=dq.gte("log_date",start_date); iq=iq.gte("log_date",start_date); eq=eq.gte("log_date",start_date)
-    daily=safe_rows(dq.execute()); items=safe_rows(iq.execute()); exercises=safe_rows(eq.execute())
+    daily=safe_rows(dq.execute()); items=safe_rows(iq.execute()); exercises=safe_rows(eq.execute())+training_exercises(training_rows(start_date))
 
     weights={}
     for r in daily:
@@ -1074,6 +956,7 @@ def weekly_comment():
         m=load_meals_with_items(d)
         if m: meals.append({"date":d,"meals":m})
     exercises=safe_rows(supabase.table("aquadiet_exercise_logs").select("*").gte("log_date",ss).lte("log_date",es).order("log_date").execute())
+    exercises += training_exercises(training_rows(ss,es))
     payload={"period":{"start":ss,"end":es},"daily_logs":daily,"meals":meals,"exercises":exercises}
     system="""あなたは「あきおちゃん」。AquaDietの直近7日間を俯瞰して300〜500字程度でコメントする。
 体重は単日の上下だけで断定せず1週間の傾向を見る。食事は各食品名・量・単位を実際の記録として読む。
@@ -1085,106 +968,6 @@ DB名・カラム名・JSONなど内部仕様は絶対に口にしない。"""
     except Exception:
         app.logger.exception("Weekly AI comment failed.")
         return jsonify({"error":"週間コメントを作れませんでした"}),500
-
-
-@app.get("/api/tweet/<selected_date>")
-def get_tweet(selected_date):
-    ensure_db()
-    rows = safe_rows(
-        supabase.table("aquadiet_tweet_logs").select("*").eq("log_date", selected_date).limit(1).execute()
-    )
-    return jsonify(rows[0] if rows else None)
-
-
-@app.post("/api/tweet/generate")
-def generate_tweet():
-    ensure_db()
-    payload = request.get_json(force=True)
-    selected_date = payload["date"]
-
-    daily = safe_rows(
-        supabase.table("aquadiet_daily_logs").select("*").eq("log_date", selected_date).limit(1).execute()
-    )
-    meals = load_meals_with_items(selected_date)
-    exercises = safe_rows(
-        supabase.table("aquadiet_exercise_logs").select("*").eq("log_date", selected_date).execute()
-    )
-    soreness = safe_rows(
-        supabase.table("aquadiet_muscle_soreness_logs").select("*").eq("log_date", selected_date).execute()
-    )
-
-    weight = daily[0].get("weight") if daily else None
-    tweet_text = build_tweet_text(selected_date, weight, meals, exercises, soreness)
-
-    existing = safe_rows(
-        supabase.table("aquadiet_tweet_logs").select("id").eq("log_date", selected_date).limit(1).execute()
-    )
-
-    row = {
-        "log_date": selected_date,
-        "tweet_text": tweet_text,
-        "updated_at": datetime.utcnow().isoformat()
-    }
-
-    if existing:
-        supabase.table("aquadiet_tweet_logs").update(row).eq("id", existing[0]["id"]).execute()
-    else:
-        supabase.table("aquadiet_tweet_logs").insert(row).execute()
-
-    return jsonify({"tweet_text": tweet_text, "count": len(tweet_text)})
-
-
-@app.post("/api/tweet/save")
-def save_tweet():
-    ensure_db()
-    payload = request.get_json(force=True)
-    selected_date = payload["date"]
-    tweet_text = (payload.get("tweet_text") or "").strip()
-    hashtag = "#じゃない方ダイエット"
-
-    if hashtag not in tweet_text:
-        tweet_text = tweet_text.rstrip() + f"\n\n{hashtag}"
-    elif not tweet_text.rstrip().endswith(hashtag):
-        tweet_text = tweet_text.replace(hashtag, "").rstrip() + f"\n\n{hashtag}"
-
-    if len(tweet_text) > 140:
-        suffix = f"\n\n{hashtag}"
-        body = tweet_text[:-len(suffix)].rstrip()
-        body_limit = 140 - len(suffix)
-
-        if len(body) > body_limit:
-            body = body[:max(0, body_limit - 1)] + "…"
-
-        tweet_text = body + suffix
-
-    existing = safe_rows(
-        supabase.table("aquadiet_tweet_logs").select("id").eq("log_date", selected_date).limit(1).execute()
-    )
-
-    row = {
-        "log_date": selected_date,
-        "tweet_text": tweet_text,
-        "updated_at": datetime.utcnow().isoformat()
-    }
-
-    if existing:
-        supabase.table("aquadiet_tweet_logs").update(row).eq("id", existing[0]["id"]).execute()
-    else:
-        supabase.table("aquadiet_tweet_logs").insert(row).execute()
-
-    return jsonify({"ok": True, "count": len(tweet_text), "tweet_text": tweet_text})
-
-@app.get("/api/tweets")
-def list_tweets():
-    ensure_db()
-    rows = safe_rows(
-        supabase.table("aquadiet_tweet_logs")
-        .select("log_date,tweet_text,updated_at")
-        .order("log_date", desc=True)
-        .limit(90)
-        .execute()
-    )
-    return jsonify(rows)
 
 
 @app.get("/api/history")
@@ -1220,156 +1003,64 @@ def health():
 
 
 
-def _chat_recent_context():
-    """AquaDietの直近記録を相談用に取得。存在するテーブルだけ使う。"""
-    ctx={}
-    queries=[
-      ("daily_logs","log_date,weight,daily_memo",14),
-      ("meal_logs","id,log_date,meal_type,meal_text,vomited",40),
-      ("meal_items","log_date,meal_log_id,food_name,quantity,unit,item_kcal,item_protein,item_fat,item_carbs",100),
-      ("exercise_logs","log_date,exercise_type,amount,unit,memo",50),
-    ]
-    for table,cols,limit in queries:
-        try:
-            ctx[table]=safe_rows(supabase.table("aquadiet_" + table).select(cols).order("log_date",desc=True).limit(limit).execute())
-        except Exception:
-            ctx[table]=[]
-    return ctx
+MACHINES = {"ショルダープレス":75,"チェストプレス":85,"ラットプルダウン":90,"レッグプレス":105,"トレッドミル":0,"バイク":0,"アダクション":85,"アブダクション":85,"自宅腹筋":0}
+CARDIO = {"トレッドミル", "バイク"}
 
+def training_rows(start=None, end=None):
+    q = supabase.table("aquadiet_training_days").select("*").order("log_date", desc=True)
+    if start: q=q.gte("log_date",start)
+    if end: q=q.lte("log_date",end)
+    return safe_rows(q.execute())
 
-def _main_chat_session_id():
-    """
-    v8.1: ユーザーにはセッションを意識させない。
-    保存上は既存テーブル互換のため1つの固定セッションを使う。
-    """
-    rows = safe_rows(
-        supabase.table("aquadiet_chat_sessions")
-        .select("*")
-        .eq("title", "AquaDiet main chat")
-        .limit(1)
-        .execute()
-    )
-    if rows:
-        return rows[0]["id"]
+def training_exercises(rows):
+    return [{"log_date":day["log_date"],"exercise_type":r["name"],"amount":r.get("minutes") if r["name"] in CARDIO else r["reps"]*r["sets"],"unit":"分" if r["name"] in CARDIO else "回","memo":json.dumps(r,ensure_ascii=False)} for day in rows for r in day["records"]]
 
-    made = safe_rows(
-        supabase.table("aquadiet_chat_sessions")
-        .insert({"title": "AquaDiet main chat"})
-        .execute()
-    )
-    if not made:
-        raise RuntimeError("main chat session could not be created")
-    return made[0]["id"]
+@app.get("/api/training/<d>")
+def get_training(d):
+    ensure_db()
+    try: date.fromisoformat(d)
+    except ValueError: return jsonify(error="日付が不正です"),400
+    rows=training_rows(end=d)
+    current=next((x for x in rows if x["log_date"]==d),{})
+    previous={}
+    for day in rows:
+        if day["log_date"]<d:
+            for r in day["records"]: previous.setdefault(r["name"],r)
+    return jsonify(current=current,previous=previous)
 
-
-@app.get("/api/chat/history")
-def chat_history():
-    """
-    旧セッション分も含めて、全メッセージを時系列で返す。
-    画面上は1本の長い会話として見せる。
-    """
-    rows = safe_rows(
-        supabase.table("aquadiet_chat_messages")
-        .select("id,role,content,created_at")
-        .order("created_at")
-        .limit(500)
-        .execute()
-    )
-    return jsonify(rows)
-
-
-@app.post("/api/chat")
-def chat_send():
-    body = request.get_json(silent=True) or {}
-    message = (body.get("message") or "").strip()
-
-    if not message:
-        return jsonify({"error": "相談内容を入力してください"}), 400
-
-    main_session_id = _main_chat_session_id()
-
-    supabase.table("aquadiet_chat_messages").insert({
-        "session_id": main_session_id,
-        "role": "user",
-        "content": message
-    }).execute()
-
-    # AIには直近60メッセージを渡す。画面表示は全履歴。
-    history = safe_rows(
-        supabase.table("aquadiet_chat_messages")
-        .select("role,content,created_at")
-        .order("created_at", desc=True)
-        .limit(60)
-        .execute()
-    )
-    history.reverse()
-
-    instructions = """あなたはAquaDietの「あきおちゃん」。ユーザーと普段から話している親しい男性として返答する。
-
-【口調】
-・最初から最後まで完全なタメ口。
-・敬語は絶対に使わない。
-・「〜してください」「〜しましょう」「〜ですよ」「〜ですね」「〜してくださいね」などは禁止。
-・「〜だ」「〜だろ」「〜しろ」「〜するな」「〜じゃねえか」「〜ってわけだ」「ったく」などを自然に使う。
-・少し偉そうで上から目線。
-・軽く煽ったり茶化したりしてもいい。
-・ただし罵倒、人格否定、傷つけるような言い方はしない。
-・優しさを直接アピールせず、ぶっきらぼうな気遣いとして表現する。
-・褒める場合も「偉いね」ではなく「ちゃんとやってんじゃねえか」「悪くねえ」など、このキャラクターらしい言い方にする。
-・同じ語尾を連発しない。
-
-【回答の長さ】
-- 原則3〜5文。スマホで一目で読めるくらい簡潔にする。
-- 箇条書きや長い前置きは原則使わない。
-- 結論を先に言う。
-- ユーザーが詳しく聞いた時だけ詳しく説明する。
-
-【AquaDietの記録】
-- 渡された直近記録は、今回の相談に関係するものだけ使う。
-- 記録を全部読み上げたり、分析レポートのように列挙したりしない。
-- DB名・カラム名・JSONなど内部実装は絶対に言わない。
-
-【健康・けが】
-- 診断は断定しない。
-- 強い痛みがある状態で無理な運動を勧めない。
-- 判断材料が足りない時は、本当に必要な質問だけ1〜2個聞く。
-- しびれ・脱力、排尿排便の異常、発熱、重大な外傷、動けないほどの激痛など緊急性が疑われる場合だけ、短く医療機関への相談を勧める。
-- 危険サインが特に示されていないのに、毎回答で長い受診チェックリストを出さない。
-- 「休む」もトレーニングの一部として扱う。"""
-
-    payload = {
-        "aquadiet_recent_records": _chat_recent_context(),
-        "conversation": [
-            {"role": x.get("role"), "content": x.get("content")}
-            for x in history
-        ]
-    }
-
+@app.post("/api/training/<d>")
+def save_training(d):
+    ensure_db()
     try:
-        response = client.responses.create(
-            model=OPENAI_MODEL,
-            instructions=instructions + AKIO_KNEE_CONTEXT,
-            input=json.dumps(payload, ensure_ascii=False),
-            reasoning={"effort": "minimal"},
-            max_output_tokens=900
-        )
-        answer = (response.output_text or "").strip()
-        if not answer:
-            raise RuntimeError("empty response")
-    except Exception:
-        app.logger.exception("chat generation failed")
-        return jsonify({
-            "error": "あきおちゃんの返事を作れませんでした。少し時間をおいてもう一度試してください。"
-        }), 500
+        date.fromisoformat(d)
+        body=request.get_json(); records=[]; seen=set()
+        for r in body["records"]:
+            name=r["name"]
+            if name not in MACHINES or name in seen: raise ValueError()
+            seen.add(name); x={"name":name}
+            if name in CARDIO:
+                x["minutes"]=float(r["minutes"])
+                if not 0<x["minutes"]<=1440: raise ValueError()
+                for k in (["speed","incline"] if name=="トレッドミル" else ["level"]):
+                    if r.get(k) not in (None,""):
+                        x[k]=float(r[k])
+                        if not 0<=x[k]<=100: raise ValueError()
+            else:
+                x.update(reps=int(r["reps"]),sets=int(r["sets"]))
+                if not 1<=x["reps"]<=10000 or not 1<=x["sets"]<=10: raise ValueError()
+                if MACHINES[name]:
+                    x["weight"]=float(r["weight"])
+                    if not 0<=x["weight"]<=1000: raise ValueError()
+            records.append(x)
+        soreness=str(body.get("soreness", ""))[:2000]; memo=str(body.get("memo", ""))[:2000]
+    except (ValueError,TypeError,KeyError,OverflowError): return jsonify(error="入力内容を確認してください"),400
+    supabase.table("aquadiet_training_days").upsert({"log_date":d,"records":records,"soreness":soreness,"memo":memo},on_conflict="log_date").execute()
+    return jsonify(ok=True)
 
-    supabase.table("aquadiet_chat_messages").insert({
-        "session_id": main_session_id,
-        "role": "assistant",
-        "content": answer
-    }).execute()
-
-    return jsonify({"ok": True, "answer": answer})
-
+@app.get("/api/training-analysis")
+def training_analysis():
+    ensure_db()
+    return jsonify(training_rows())
 
 @app.get("/sw.js")
 def pwa_service_worker():

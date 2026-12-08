@@ -613,7 +613,7 @@ body{
 }
 </style>
 
-</head>
+<style>.bottom-nav{grid-template-columns:repeat(3,minmax(0,1fr)) !important}.train-row{border:1px solid #cce5dd;border-radius:14px;padding:12px;margin:10px 0}.train-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.train-fields[hidden]{display:none}.train-fields input,.train-fields select{width:100%;min-width:0}.train-row label{font-size:13px}.train-row input[type=checkbox]{width:auto}.train-row small{display:block;margin-top:6px;color:#52766d}</style></head>
 <body>
 <main class="app-shell">
     <span id="buildMarker" style="display:none">AquaDiet-index-v2.5</span>
@@ -645,28 +645,6 @@ body{
         <button class="meal-add-button" type="button" onclick="addMeal()">＋ 食事を追加</button>
       </section>
 
-      <section class="card">
-        <div class="section-head">
-          <h2>🏃 トレーニング</h2>
-        </div>
-
-        <div id="exerciseList"></div>
-
-        <button class="exercise-add-button" type="button" onclick="addExercise()">＋ トレーニングを追加</button>
-      </section>
-
-      <section class="card">
-        <div class="section-head">
-          <h2>💪 筋肉痛</h2>
-        </div>
-        <div class="inline-add">
-          <input id="sorenessInput" type="text" placeholder="筋肉名（例：腹直筋）">
-          <button type="button" onclick="addSoreness()">追加</button>
-        </div>
-        <div id="sorenessTags" class="tags"></div>
-      </section>
-
-      
       <section class="card">
         <h2>📝 今日のメモ</h2>
         <textarea id="dailyMemo" rows="4" placeholder="体調・気分・睡眠・運動の感想など、あきおちゃんに見てほしいこと"></textarea>
@@ -753,6 +731,8 @@ body{
         </div>
       </section>
 
+      <section class="card"><h2>筋トレ履歴・重量推移</h2><div id="trainingAnalysis"></div><canvas id="trainingChart"></canvas></section>
+      <section class="card"><h2>食事・体重履歴</h2><button class="primary-button" onclick="loadHistory();switchTab('historyTab')">履歴を見る</button></section>
       <section class="card weekly-ai-card">
         <h2>🌟 あきおちゃん週間コメント</h2>
         <p class="subtle">直近7日分の体重・食事・カロリー・運動をまとめて見てもらいます。</p>
@@ -761,58 +741,16 @@ body{
       </section>
     </section>
 
-    <section id="chatTab" class="tab-panel">
-      <section class="card chat-card">
-        <div class="section-head">
-          <div>
-            <h2>💬 あきおちゃんに相談</h2>
-            
-          </div>
-        </div>
-
-        <div id="chatMessages" class="chat-messages">
-          <div class="chat-empty" id="chatEmpty">
-            <img src="/static/chat-akio.jpg?v=811" class="chat-empty-avatar" alt="あきおちゃん">
-            <strong>なんか気になることあるか？</strong>
-</div>
-        </div>
-
-        <div class="chat-composer">
-          <textarea id="chatInput" rows="1" placeholder="あきおちゃんに相談する…"></textarea>
-          <button id="chatSendBtn" type="button" onclick="sendChat()">送信</button>
-        </div>
-      </section>
+    <section id="trainingTab" class="tab-panel">
+      <section class="card"><h2>💪 筋トレ記録</h2><p class="subtle">使用した器具だけ選択してください。</p><div id="trainingRows"></div></section>
+      <section class="card"><h2>筋肉痛</h2><textarea id="trainingSoreness" placeholder="部位・程度など"></textarea><h2>メモ</h2><textarea id="trainingMemo" placeholder="膝の違和感など"></textarea><button id="trainingSave" class="primary-button" onclick="saveTraining()" disabled>まとめて保存</button></section>
     </section>
-
-    <section id="tweetTab" class="tab-panel">
-      <section class="card tweet-card">
-        <div class="section-head">
-          <h2>🐦 ツイート</h2>
-          <span id="tweetCount" class="tweet-count">0 / 140</span>
-        </div>
-        <p class="subtle">今日の記録から140字以内の投稿文を作って、日付ごとに保存します。</p>
-        <textarea id="tweetText" class="tweet-textarea" maxlength="140" rows="8" placeholder="ツイート用テキスト"></textarea>
-        <div class="tweet-actions">
-          <button type="button" class="tweet-secondary" onclick="generateTweet()">再生成</button>
-          <button type="button" class="tweet-secondary" onclick="saveTweet()">保存</button>
-          <button type="button" class="tweet-primary" onclick="copyTweet()">コピー</button>
-        </div>
-      </section>
-
-      <section class="card">
-        <h2>🗓 過去のツイート</h2>
-        <div id="tweetHistory" class="tweet-history"></div>
-      </section>
-    </section>
-
   </main>
 
   <nav class="bottom-nav">
-  <button type="button" class="nav-btn active" data-tab="todayTab"><span>☀️</span>今日</button>
-  <button type="button" class="nav-btn" data-tab="historyTab"><span>📖</span>履歴</button>
+  <button type="button" class="nav-btn active" data-tab="todayTab"><span>🍽️</span>カロリー記録</button>
+  <button type="button" class="nav-btn" data-tab="trainingTab"><span>💪</span>筋トレ記録</button>
   <button type="button" class="nav-btn" data-tab="analysisTab"><span>📊</span>分析</button>
-  <button type="button" class="nav-btn" data-tab="chatTab"><span>💬</span>相談</button>
-  <button type="button" class="nav-btn" data-tab="tweetTab"><span>🐦</span>ツイート</button>
 </nav>
 
 <script>
@@ -937,12 +875,6 @@ async function loadDay() {
   (data.meals?.length ? data.meals : [{}]).forEach(addMeal);
 
   renderCalorieTable(data.meals || [], data.total_calories || data.daily?.total_calories || 0);
-
-  document.getElementById("exerciseList").innerHTML = "";
-  (data.exercises?.length ? data.exercises : [{}]).forEach(addExercise);
-
-  soreness = (data.soreness || []).map(x => x.muscle_name);
-  renderSoreness();
 
   await updateWeightDiff(d, data.daily?.weight);
   await loadNutrition();
@@ -1118,9 +1050,7 @@ async function saveDay(showAlert=true) {
     date: document.getElementById("datePicker").value,
     weight: document.getElementById("weight").value,
     daily_memo: document.getElementById("dailyMemo").value.trim(),
-    meals: collectMeals(),
-    exercises: collectExercises(),
-    soreness
+    meals: collectMeals()
   };
 
   const res = await fetch("/api/day", {
@@ -1245,8 +1175,7 @@ function switchTab(tabId) {
 
   if (tabId === "historyTab") loadHistory();
   if (tabId === "analysisTab") loadAnalysis();
-  if (tabId === "chatTab") loadChatHistory();
-  if (tabId === "tweetTab") { loadTweet(); loadTweetHistory(); }
+  if (tabId === "trainingTab") loadTraining();
 }
 
 document.querySelectorAll(".nav-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
@@ -1255,10 +1184,6 @@ document.getElementById("datePicker").addEventListener("change", function() {
   if (!selectedDate) return;
   window.location.href = "/?date=" + encodeURIComponent(selectedDate);
 });
-document.getElementById("sorenessInput").addEventListener("keydown", e => {
-  if (e.key === "Enter") { e.preventDefault(); addSoreness(); }
-});
-
 function toast(text) {
   const x = document.createElement("div");
   x.className = "toast";
@@ -1269,102 +1194,6 @@ function toast(text) {
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
 }
-
-async function loadTweet() {
-  const d = document.getElementById("datePicker").value;
-  const res = await fetch(`/api/tweet/${d}`);
-  if (!res.ok) return;
-  const data = await res.json();
-  if (data && data.tweet_text != null) {
-    document.getElementById("tweetText").value = data.tweet_text;
-    updateTweetCount();
-  } else {
-    await generateTweet(false);
-  }
-}
-
-async function generateTweet(showToast=true) {
-  const d = document.getElementById("datePicker").value;
-  const res = await fetch("/api/tweet/generate", {
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({date:d})
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    alert(data.error || "ツイート文を作れませんでした。");
-    return;
-  }
-  document.getElementById("tweetText").value = data.tweet_text || "";
-  updateTweetCount();
-  if (showToast) toast("ツイート文を作りました");
-  await loadTweetHistory();
-}
-
-async function saveTweet() {
-  const d = document.getElementById("datePicker").value;
-  const text = document.getElementById("tweetText").value;
-  const res = await fetch("/api/tweet/save", {
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({date:d, tweet_text:text})
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    alert(data.error || "保存できませんでした。");
-    return;
-  }
-  updateTweetCount();
-  toast("ツイート文を保存しました");
-  await loadTweetHistory();
-}
-
-async function copyTweet() {
-  const text = document.getElementById("tweetText").value;
-  if (!text) return;
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch (_) {
-    const t = document.getElementById("tweetText");
-    t.focus();
-    t.select();
-    document.execCommand("copy");
-  }
-  toast("コピーしました");
-}
-
-function updateTweetCount() {
-  const t = document.getElementById("tweetText");
-  if (!t) return;
-  const n = [...t.value].length;
-  document.getElementById("tweetCount").textContent = `${n} / 140`;
-}
-
-async function loadTweetHistory() {
-  const res = await fetch("/api/tweets");
-  if (!res.ok) return;
-  const rows = await res.json();
-  const wrap = document.getElementById("tweetHistory");
-  wrap.innerHTML = rows.length ? rows.map(x => `
-    <button type="button" class="tweet-history-row" onclick="openTweetDate('${x.log_date}')">
-      <strong>${x.log_date}</strong>
-      <span>${escapeHtml(x.tweet_text || "").replace(/\n/g,"<br>")}</span>
-    </button>
-  `).join("") : `<p class="subtle">まだ保存されたツイートはありません。</p>`;
-}
-
-function openTweetDate(d) {
-  document.getElementById("datePicker").value = d;
-  fetch(`/api/tweet/${d}`)
-    .then(r => r.json())
-    .then(data => {
-      document.getElementById("tweetText").value = data?.tweet_text || "";
-      updateTweetCount();
-    });
-}
-
-const tweetTextEl = document.getElementById("tweetText");
-if (tweetTextEl) tweetTextEl.addEventListener("input", updateTweetCount);
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", {scope:"/"});
 loadDay();
@@ -1398,6 +1227,7 @@ async function loadAnalysis() {
 
   const data = await res.json();
   renderWeeklySummary(data.week || {});
+  loadTrainingAnalysis();
   renderWeightAnalysis(data.weight_series || []);
   renderCalorieAnalysis(data.calorie_series || []);
 }
@@ -1586,79 +1416,6 @@ async function backfillPFC(){
 </script>
 
 
-<script id="aquadiet-chat-v8">
-let chatSending=false;
-const chatEsc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function chatBubble(role,text){
- const w=document.getElementById("chatMessages"); document.getElementById("chatEmpty")?.remove();
- const r=document.createElement("div"); r.className="chat-row "+role;
-
- if(role==="assistant"){
-   r.innerHTML=`
-     <div class="chat-assistant-wrap">
-       <img class="chat-avatar" src="/static/chat-akio.jpg?v=811" alt="あきおちゃん">
-       <div class="chat-message-body">
-         <div class="chat-speaker">あきおちゃん</div>
-         <div class="chat-bubble">${chatEsc(text).replace(/\n/g,"<br>")}</div>
-       </div>
-     </div>`;
- }else{
-   r.innerHTML=`
-     <div class="chat-speaker">あなた</div>
-     <div class="chat-bubble">${chatEsc(text).replace(/\n/g,"<br>")}</div>`;
- }
-
- w.appendChild(r); w.scrollTop=w.scrollHeight;
-}
-async function loadChatHistory(){
-  try{
-    const res = await fetch("/api/chat/history");
-    if(!res.ok){
-      console.error("chat history HTTP error:", res.status);
-      return;
-    }
-
-    const rows = await res.json();
-    const wrap = document.getElementById("chatMessages");
-    if(!wrap) return;
-
-    wrap.innerHTML = "";
-
-    if(!Array.isArray(rows) || rows.length === 0){
-      wrap.innerHTML = `
-        <div class="chat-empty" id="chatEmpty">
-          <img src="/static/chat-akio.jpg?v=811" class="chat-empty-avatar" alt="あきおちゃん">
-          <strong>なんか気になることあるか？</strong>
-        </div>`;
-      return;
-    }
-
-    rows.forEach(row => chatBubble(row.role, row.content));
-    wrap.scrollTop = wrap.scrollHeight;
-  }catch(e){
-    console.error("chat history load failed", e);
-  }
-}
-
-async function sendChat(){
- if(chatSending)return; const i=document.getElementById("chatInput"),m=i.value.trim(); if(!m)return;
- chatSending=true;document.getElementById("chatSendBtn").disabled=true;chatBubble("user",m);i.value="";
- const w=document.getElementById("chatMessages"),t=document.createElement("div");t.id="chatTyping";t.className="chat-row assistant";t.innerHTML='<div class="chat-assistant-wrap"><img class="chat-avatar" src="/static/chat-akio.jpg?v=811" alt="あきおちゃん"><div class="chat-message-body"><div class="chat-speaker">あきおちゃん</div><div class="chat-bubble">考え中・・・</div></div></div>';w.appendChild(t);
- try{const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m})}),d=await r.json();t.remove();if(!r.ok)throw new Error(d.error||"送信失敗");chatBubble("assistant",d.answer);}
- catch(e){t.remove();alert(e.message||"相談の送信に失敗しました。");}
- finally{chatSending=false;document.getElementById("chatSendBtn").disabled=false;i.focus();}
-}
-</script>
-
-
-<script id="chat-history-bootstrap-v8013">
-document.addEventListener("DOMContentLoaded", () => {
-  const chatTab = document.getElementById("chatTab");
-  if(chatTab && chatTab.classList.contains("active")){
-    
-  }
-});
-</script>
-
+<script src="/static/training.js?v=900"></script>
 </body>
 </html>

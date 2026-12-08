@@ -255,3 +255,12 @@ grant select, insert, update, delete on public.aquadiet_chat_messages to service
 grant usage, select on sequence public.aquadiet_chat_messages_id_seq to service_role;
 notify pgrst, 'reload schema';
 commit;
+create table if not exists public.aquadiet_training_days (
+ log_date date primary key,
+ records jsonb not null default '[]'::jsonb check (jsonb_typeof(records) = 'array'),
+ soreness text not null default '',
+ memo text not null default ''
+);
+alter table public.aquadiet_training_days enable row level security;
+revoke all on public.aquadiet_training_days from anon, authenticated;
+grant select, insert, update, delete on public.aquadiet_training_days to service_role;
