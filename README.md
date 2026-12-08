@@ -456,3 +456,9 @@ schema.sql末尾のv7.1 SQLをSupabaseで先に実行してください。
 - 相談タブを開いたら /api/chat/history を読み込む
 - JavaScript構文チェック済み
 - DB変更なし
+
+
+## v8.1.3 PWAアイコン復旧
+- 192/512/180pxの正しいPNGサイズ
+- apple-touch-icon追加、ルートスコープのSW配信修正
+- DB変更なし

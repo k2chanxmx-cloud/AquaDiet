@@ -8,10 +8,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="AquaDiet">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=712">
+  <link rel="apple-touch-icon" href="/static/apple-touch-icon.png?v=813">
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
-  <link rel="manifest" href="/static/manifest.json?v=712">
+  <link rel="manifest" href="/static/manifest.json?v=813">
   <link rel="stylesheet" href="/static/style.css?v=v811">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style id="coach-layout-v18">
@@ -1366,7 +1366,7 @@ function openTweetDate(d) {
 const tweetTextEl = document.getElementById("tweetText");
 if (tweetTextEl) tweetTextEl.addEventListener("input", updateTweetCount);
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/static/sw.js", {scope:"/"});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js", {scope:"/"});
 loadDay();
 </script>
 

@@ -27,6 +27,17 @@ client = OpenAI(
     max_retries=0
 ) if OPENAI_API_KEY else None
 
+AKIO_KNEE_CONTEXT = """
+【ユーザーの恒常的な身体状況・最優先の運動制約】
+右膝の前十字靭帯（ACL）が完全断裂しており、ランニングはできない。
+運動は主治医・理学療法士から許可された範囲の無理のない歩行や軽いジム運動に限る。
+ランニング、ジャンプ、急な方向転換、膝に負荷のかかる運動を提案・強要しない。
+痛み、腫れ、不安定感があれば運動を中止し、必要に応じて医療者に相談するよう伝える。
+運動量が少ないことや休むことを責めたり煽ったりしない。食事管理と安全を優先し、過度な食事制限も勧めない。
+過去の運動記録があっても現在の運動制約を優先する。毎回けがに言及する必要はない。
+この制約はキャラクターの口調や他の運動指示より優先する。
+"""
+
 MEAL_ORDER = {"朝食": 1, "昼食": 2, "夕飯": 3, "夜食": 4, "間食": 5}
 EXERCISES = ["腹筋", "腹斜筋", "スクワット", "ランニング", "ジム", "キックボクシングジム"]
 
@@ -808,7 +819,7 @@ def ai_comment():
 
     response = client.responses.create(
         model=OPENAI_MODEL,
-        instructions=system,
+        instructions=system + AKIO_KNEE_CONTEXT,
         input=json.dumps(summary, ensure_ascii=False),
         reasoning={"effort": "minimal"},
         max_output_tokens=3000
@@ -1069,7 +1080,7 @@ def weekly_comment():
 カロリー未記録日を0kcal扱いしない。運動は種目・回数または時間を具体的に見る。メモがあれば自然に触れる。
 DB名・カラム名・JSONなど内部仕様は絶対に口にしない。"""
     try:
-        response=client.responses.create(model=OPENAI_MODEL,instructions=system,input=json.dumps(payload,ensure_ascii=False))
+        response=client.responses.create(model=OPENAI_MODEL,instructions=system + AKIO_KNEE_CONTEXT,input=json.dumps(payload,ensure_ascii=False))
         return jsonify({"comment":(response.output_text or "").strip()})
     except Exception:
         app.logger.exception("Weekly AI comment failed.")
@@ -1337,7 +1348,7 @@ def chat_send():
     try:
         response = client.responses.create(
             model=OPENAI_MODEL,
-            instructions=instructions,
+            instructions=instructions + AKIO_KNEE_CONTEXT,
             input=json.dumps(payload, ensure_ascii=False),
             reasoning={"effort": "minimal"},
             max_output_tokens=900
@@ -1358,6 +1369,13 @@ def chat_send():
     }).execute()
 
     return jsonify({"ok": True, "answer": answer})
+
+
+@app.get("/sw.js")
+def pwa_service_worker():
+    response = app.send_static_file("sw.js")
+    response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 if __name__ == "__main__":
