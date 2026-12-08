@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
   <link rel="manifest" href="/static/manifest.json?v=813">
-  <link rel="stylesheet" href="/static/style.css?v=v811">
+  <link rel="stylesheet" href="/static/style.css?v=911">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style id="coach-layout-v18">
     .coach-card{
@@ -86,7 +86,7 @@
       z-index:3 !important;
       width:calc(100% - 36px) !important;
       min-height:120px !important;
-      margin:-2px 18px 20px !important;
+      margin:0 18px 20px !important;
       padding:20px 22px !important;
       background:#fff !important;
       border:0 !important;
@@ -114,15 +114,15 @@
       .coach-card .coach-title{
         font-size:15px !important;
         line-height:1.3 !important;
-        margin:0 0 2px !important;
+        margin:0 0 12px !important;
       }
       .coach-card .character-wrap{
-        height:190px !important;
+        height:210px !important;
         margin:0 !important;
       }
       .coach-card .character-silhouette{
-        height:205px !important;
-        max-height:205px !important;
+        height:210px !important;
+        max-height:210px !important;
         max-width:98% !important;
       }
       .coach-card .ai-comment-text{
@@ -137,86 +137,10 @@
   </style>
 
 
-  <style id="coach-mobile-tight-v20">
-    @media(max-width:480px){
-      .coach-card .coach-visual{
-        padding:12px 12px 0 !important;
-        min-height:0 !important;
-        height:auto !important;
-        justify-content:flex-start !important;
-      }
-
-      .coach-card .coach-title{
-        margin:0 0 0 !important;
-        padding:0 !important;
-        font-size:15px !important;
-        line-height:1.25 !important;
-      }
-
-      .coach-card .character-wrap{
-        height:210px !important;
-        min-height:0 !important;
-        margin:-2px 0 0 !important;
-        padding:0 !important;
-        align-items:flex-end !important;
-      }
-
-      .coach-card .character-silhouette{
-        height:210px !important;
-        max-height:210px !important;
-        margin:0 auto !important;
-      }
-
-      .coach-card .ai-comment-text{
-        width:calc(100% - 24px) !important;
-        margin:0 12px 12px !important;
-        padding:16px !important;
-      }
-    }
-  </style>
+  
 
 
-  <style id="coach-mobile-ultratight-v21">
-    @media(max-width:480px){
-      .coach-card .coach-visual{
-        padding:10px 12px 0 !important;
-        min-height:0 !important;
-        height:auto !important;
-        justify-content:flex-start !important;
-      }
-
-      .coach-card .coach-title{
-        margin:0 0 -14px !important;
-        padding:0 !important;
-        font-size:15px !important;
-        line-height:1.2 !important;
-        position:relative !important;
-        z-index:3 !important;
-      }
-
-      .coach-card .character-wrap{
-        height:190px !important;
-        min-height:0 !important;
-        margin:0 !important;
-        padding:0 !important;
-        align-items:flex-end !important;
-        overflow:hidden !important;
-      }
-
-      .coach-card .character-silhouette{
-        height:205px !important;
-        max-height:205px !important;
-        margin:0 auto -2px !important;
-      }
-
-      .coach-card .ai-comment-text{
-        width:calc(100% - 20px) !important;
-        margin:-1px 10px 10px !important;
-        padding:15px 16px !important;
-        border-radius:18px !important;
-      }
-    }
-  </style>
+  
 
 
   <style id="meal-add-button-v1">
@@ -613,7 +537,7 @@ body{
 }
 </style>
 
-<style>.bottom-nav{grid-template-columns:repeat(3,minmax(0,1fr)) !important}.train-row{border:1px solid #cce5dd;border-radius:14px;padding:12px;margin:10px 0}.train-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.train-fields[hidden]{display:none}.train-fields input,.train-fields select{width:100%;min-width:0}.train-row label{font-size:13px}.train-row input[type=checkbox]{width:auto}.train-row small{display:block;margin-top:6px;color:#52766d}</style></head>
+<style>.bottom-nav{grid-template-columns:repeat(3,minmax(0,1fr)) !important}.train-row{border:1px solid #cce5dd;border-radius:14px;padding:12px;margin:10px 0}.train-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.train-fields[hidden]{display:none}.train-fields input,.train-fields select{width:100%;min-width:0}.train-row label{font-size:13px}.train-row input[type=checkbox]{width:auto}.train-row small{display:block;margin-top:6px;color:#52766d}</style><style>.coach-card .coach-action{padding:0 16px 16px}.coach-card .coach-title{position:static!important; margin:0 0 12px!important}.coach-card .character-wrap{flex-shrink:0!important}.coach-card .character-silhouette{max-height:100%!important}.coach-card .ai-comment-text{overflow-wrap:anywhere!important}</style></head>
 <body>
 <main class="app-shell">
     <span id="buildMarker" style="display:none">AquaDiet-index-v2.5</span>
@@ -680,7 +604,7 @@ body{
 
       <section class="coach-card">
         <div class="coach-visual">
-          <h2 class="coach-title">🌟あきおちゃんからのコメント🌟</h2>
+          <h2 class="coach-title">あきおちゃんからのコメント</h2>
           <div class="character-wrap">
             <img src="/static/akio_calorie.png" alt="あきおちゃん" class="character-silhouette">
           </div>
@@ -733,18 +657,18 @@ body{
 
       <section class="card"><h2>筋トレ履歴・重量推移</h2><div id="trainingAnalysis"></div><canvas id="trainingChart"></canvas></section>
       <section class="card"><h2>食事・体重履歴</h2><button class="primary-button" onclick="loadHistory();switchTab('historyTab')">履歴を見る</button></section>
-      <section class="card weekly-ai-card">
-        <h2>🌟 あきおちゃん週間コメント</h2>
+      <section class="coach-card weekly-ai-card">
+        <div class="coach-visual"><h2 class="coach-title">あきおちゃん週間コメント</h2><div class="character-wrap"><img src="/static/akio_calorie.png" alt="あきおちゃん" class="character-silhouette"></div></div><div class="coach-action">
         <p class="subtle">直近7日分の体重・食事・カロリー・運動をまとめて見てもらいます。</p>
         <button id="weeklyCommentBtn" class="primary-button" type="button" onclick="generateWeeklyComment()">今週を見てもらう</button>
-        <div class="akio-bubble-row"><img src="/static/akio_calorie.png" alt="あきおちゃん"><div id="weeklyComment" class="akio-bubble">まだ週間コメントはありません。</div></div>
+        </div><div id="weeklyComment" class="ai-comment-text" aria-live="polite">まだ週間コメントはありません。</div>
       </section>
-<section class="card akio-training-card"><h2>あきおちゃんの週間筋トレ分析</h2><div class="akio-bubble-row"><img src="/static/akio_training.png" alt="あきおちゃん"><div id="trainingWeeklyComment" class="akio-bubble" aria-live="polite">まだコメントはありません。</div></div><button id="trainingWeeklyBtn" class="primary-button" onclick="generateTrainingWeekly()">直近7日間を見てもらう</button></section>    </section>
+<section class="coach-card"><div class="coach-visual"><h2 class="coach-title">あきおちゃんの週間筋トレ分析</h2><div class="character-wrap"><img src="/static/akio_training.png" alt="あきおちゃん" class="character-silhouette"></div></div><div id="trainingWeeklyComment" class="ai-comment-text" aria-live="polite">まだコメントはありません。</div><div class="coach-action"><button id="trainingWeeklyBtn" class="primary-button" onclick="generateTrainingWeekly()">直近7日間を見てもらう</button></div></section>    </section>
 
     <section id="trainingTab" class="tab-panel">
       <section class="card"><h2>筋トレ記録</h2><p class="subtle">使用した器具だけ選択してください。</p><div id="trainingRows"></div></section>
       <section class="card"><h2>筋肉痛</h2><textarea id="trainingSoreness" placeholder="部位・程度など"></textarea><h2>メモ</h2><textarea id="trainingMemo" placeholder="膝の違和感など"></textarea><button id="trainingSave" class="primary-button" onclick="saveTraining()" disabled>記録だけ保存</button><button id="trainingSaveAI" class="primary-button" onclick="saveTraining(true)" disabled>記録保存＋AIコメント生成</button></section>
-<section class="card akio-training-card"><h2>あきおちゃんの筋トレ評価</h2><div class="akio-bubble-row"><img src="/static/akio_training.png" alt="あきおちゃん"><div id="trainingComment" class="akio-bubble" aria-live="polite">まだコメントはありません。</div></div></section>    </section>
+<section class="coach-card"><div class="coach-visual"><h2 class="coach-title">あきおちゃんの筋トレ評価</h2><div class="character-wrap"><img src="/static/akio_training.png" alt="あきおちゃん" class="character-silhouette"></div></div><div id="trainingComment" class="ai-comment-text" aria-live="polite">まだコメントはありません。</div></section>    </section>
   </main>
 
   <nav class="bottom-nav">
@@ -1416,6 +1340,6 @@ async function backfillPFC(){
 </script>
 
 
-<script src="/static/training.js?v=910"></script>
+<script src="/static/training.js?v=911"></script>
 </body>
 </html>
