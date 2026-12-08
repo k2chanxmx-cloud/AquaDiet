@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
   <link rel="manifest" href="/static/manifest.json?v=813">
-  <link rel="stylesheet" href="/static/style.css?v=922">
+  <link rel="stylesheet" href="/static/style.css?v=923">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style id="coach-layout-v18">
     .coach-card{
@@ -540,13 +540,13 @@ body{
 <style>.bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr)) !important}.train-row{border:1px solid #cce5dd;border-radius:14px;padding:12px;margin:10px 0}.train-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.train-fields[hidden]{display:none}.train-fields input,.train-fields select{width:100%;min-width:0}.train-row label{font-size:13px}.train-row input[type=checkbox]{width:auto}.train-row small{display:block;margin-top:6px;color:#52766d}</style><style>.coach-card .coach-action{padding:0 16px 16px}.coach-card .coach-title{position:static!important; margin:0 0 12px!important}.coach-card .character-wrap{flex-shrink:0!important}.coach-card .character-silhouette{max-height:100%!important}.coach-card .ai-comment-text{overflow-wrap:anywhere!important}</style></head>
 <body>
 <main class="app-shell">
-    <span id="buildMarker" style="display:none">AquaDiet-v9.2.1</span>
+    <span id="buildMarker" style="display:none">AquaDiet-v9.2.3</span>
     <header class="topbar">
       <div>
         <div class="eyebrow">AQUADIET</div>
         <h1>今日の記録</h1>
       </div>
-      <button type="button" onclick="window.openSettings92()" aria-label="プロフィール設定">⚙</button><input id="datePicker" type="date" value="{{ selected_date }}">
+      <button class="settings-gear92" type="button" onclick="window.openSettings92()" aria-label="プロフィール設定"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg></button><input id="datePicker" type="date" value="{{ selected_date }}">
     </header>
 
     <section id="todayTab" class="tab-panel active">
@@ -663,9 +663,12 @@ body{
       <section class="card"><h2>筋トレ記録</h2><p class="subtle">使用した器具だけ選択してください。</p><div id="trainingRows"></div></section>
       <section class="card"><h2>筋肉痛</h2><textarea id="trainingSoreness" placeholder="部位・程度など"></textarea><h2>メモ</h2><textarea id="trainingMemo" placeholder="膝の違和感など"></textarea><button id="trainingSave" class="primary-button" onclick="saveTraining()" disabled>記録だけ保存</button><button id="trainingSaveAI" class="primary-button" onclick="saveTraining(true)" disabled>記録保存＋AIコメント生成</button></section>
 <section class="coach-card"><div class="coach-visual"><h2 class="coach-title">あきおちゃんの筋トレ評価</h2><div class="character-wrap"><img src="/static/akio_training.png" alt="あきおちゃん" class="character-silhouette"></div></div><div id="trainingComment" class="ai-comment-text" aria-live="polite">まだコメントはありません。</div></section>    </section>
-  </main>
+  <section id="planTab" class="tab-panel">
+<section class="card plan-week"><div class="section-head"><h2>週間トレーニングプラン</h2></div><div class="plan-week-nav"><button type="button" aria-label="前週" onclick="moveWeek92(-7)">‹</button><div><span id="weekRange92"></span><input type="date" aria-label="対象週を選択" id="week92" onchange="if(this.value){this.value=week92(this.value);loadPlan92()}"></div><button type="button" aria-label="翌週" onclick="moveWeek92(7)">›</button></div><button class="plan-link" type="button" onclick="window.openSettings92()">プロフィール設定</button></section>
+<section class="card plan-section"><h2>確定プラン</h2><div id="approved92"></div></section>
+<section class="card plan-section plan-ai"><div class="plan-ai-head"><img src="/static/akio_training.png" alt=""><div><h2>あきおちゃんの提案</h2><p>次のトレーニングを考えてもらおう</p></div></div><div id="draft92"></div><button class="primary-button" data-action92 onclick="action92('generate')">AIに提案してもらう</button><button class="plan-approve" id="approve92" data-action92 onclick="action92('approve')" disabled>承認して確定</button><p id="status92" role="status"></p></section></section>
+</main>
 
-<section id="planTab" class="tab-panel"><section class="card"><h2>週間プラン</h2><button onclick="window.openSettings92()">プロフィール設定</button><p>対象週（月曜日）</p><input type="date" id="week92" onchange="this.value=week92(this.value);loadPlan92()"><button onclick="$92('week92').value=shift92($92('week92').value,7);loadPlan92()">翌週</button><button onclick="$92('week92').value=shift92($92('week92').value,-7);loadPlan92()">前週</button><h2>確定プラン</h2><div id="approved92"></div><h2>あきおちゃんの提案</h2><div id="draft92"></div><button class="primary-button" data-action92 onclick="action92('generate')">AIに提案してもらう</button><button class="primary-button" id="approve92" data-action92 onclick="action92('approve')" disabled>承認して確定</button><p id="status92"></p></section></section>
 <dialog id="settings92"><header class="p92-head"><h2>プロフィール設定</h2><button type="button" class="p92-close" aria-label="閉じる" onclick="this.closest('dialog').close()">×</button></header><div class="p92-body"><p id="profileStatus92" role="status"></p><div class="p92-weight">最新体重 <strong id="p92_weight"></strong></div><h3>基本情報・目標</h3><div class="p92-grid"><label>身長（cm）<input id="p92_height" type="number" step="0.1"></label><label>生年月日<input id="p92_birth" type="date" ></label><label>目標体重（kg）<input id="p92_goal" type="number" step="0.1"></label><label>目標達成日<input id="p92_deadline" type="date" ></label><label>ジム開始日<input id="p92_start" type="date" ></label><label>滞在時間（分）<input id="p92_duration" type="number" ></label></div><h3>通う曜日</h3><div id="days92"></div><h3>使用可能な種目</h3><p class="p92-hint">医療者から許可された種目のみ選択してください。</p><div id="machines92"><label><input type="checkbox" data-machine92 value="ショルダープレス"><span>ショルダープレス</span></label><label><input type="checkbox" data-machine92 value="チェストプレス"><span>チェストプレス</span></label><label><input type="checkbox" data-machine92 value="ラットプルダウン"><span>ラットプルダウン</span></label><label><input type="checkbox" data-machine92 value="レッグプレス"><span>レッグプレス</span></label><label><input type="checkbox" data-machine92 value="トレッドミル"><span>トレッドミル</span></label><label><input type="checkbox" data-machine92 value="バイク"><span>バイク</span></label><label><input type="checkbox" data-machine92 value="アダクション"><span>アダクション</span></label><label><input type="checkbox" data-machine92 value="アブダクション"><span>アブダクション</span></label><label><input type="checkbox" data-machine92 value="自宅腹筋"><span>自宅腹筋</span></label></div><label class="p92-limits">運動制限<textarea id="p92_limits" rows="3"></textarea></label></div><footer class="p92-footer"><button id="profileSave92" class="primary-button" onclick="saveProfile92()" disabled>保存</button></footer></dialog>
   <nav class="bottom-nav">
   <button type="button" class="nav-btn active" data-tab="todayTab"><span><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M20 3c-4 0-5 5-5 9h5m0-9v18"/></svg></span>カロリー記録</button>
@@ -1316,7 +1319,7 @@ async function backfillPFC(){
 
 
 <script src="/static/training.js?v=920"></script>
-<script src="/static/plan.js?v=922"></script>
+<script src="/static/plan.js?v=923"></script>
 <script>if(new URLSearchParams(location.search).get("tab")==="training")todayPlan92();</script>
 </body>
 </html>
