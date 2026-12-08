@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
   <link rel="manifest" href="/static/manifest.json?v=813">
-  <link rel="stylesheet" href="/static/style.css?v=923">
+  <link rel="stylesheet" href="/static/style.css?v=924">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style id="coach-layout-v18">
     .coach-card{
@@ -540,7 +540,7 @@ body{
 <style>.bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr)) !important}.train-row{border:1px solid #cce5dd;border-radius:14px;padding:12px;margin:10px 0}.train-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}.train-fields[hidden]{display:none}.train-fields input,.train-fields select{width:100%;min-width:0}.train-row label{font-size:13px}.train-row input[type=checkbox]{width:auto}.train-row small{display:block;margin-top:6px;color:#52766d}</style><style>.coach-card .coach-action{padding:0 16px 16px}.coach-card .coach-title{position:static!important; margin:0 0 12px!important}.coach-card .character-wrap{flex-shrink:0!important}.coach-card .character-silhouette{max-height:100%!important}.coach-card .ai-comment-text{overflow-wrap:anywhere!important}</style></head>
 <body>
 <main class="app-shell">
-    <span id="buildMarker" style="display:none">AquaDiet-v9.2.3</span>
+    <span id="buildMarker" style="display:none">AquaDiet-v9.2.4</span>
     <header class="topbar">
       <div>
         <div class="eyebrow">AQUADIET</div>
@@ -664,7 +664,7 @@ body{
       <section class="card"><h2>筋肉痛</h2><textarea id="trainingSoreness" placeholder="部位・程度など"></textarea><h2>メモ</h2><textarea id="trainingMemo" placeholder="膝の違和感など"></textarea><button id="trainingSave" class="primary-button" onclick="saveTraining()" disabled>記録だけ保存</button><button id="trainingSaveAI" class="primary-button" onclick="saveTraining(true)" disabled>記録保存＋AIコメント生成</button></section>
 <section class="coach-card"><div class="coach-visual"><h2 class="coach-title">あきおちゃんの筋トレ評価</h2><div class="character-wrap"><img src="/static/akio_training.png" alt="あきおちゃん" class="character-silhouette"></div></div><div id="trainingComment" class="ai-comment-text" aria-live="polite">まだコメントはありません。</div></section>    </section>
   <section id="planTab" class="tab-panel">
-<section class="card plan-week"><div class="section-head"><h2>週間トレーニングプラン</h2></div><div class="plan-week-nav"><button type="button" aria-label="前週" onclick="moveWeek92(-7)">‹</button><div><span id="weekRange92"></span><input type="date" aria-label="対象週を選択" id="week92" onchange="if(this.value){this.value=week92(this.value);loadPlan92()}"></div><button type="button" aria-label="翌週" onclick="moveWeek92(7)">›</button></div><button class="plan-link" type="button" onclick="window.openSettings92()">プロフィール設定</button></section>
+<section class="card plan-week"><div class="section-head"><h2>週間トレーニングプラン</h2></div><div class="plan-week-nav"><button type="button" aria-label="前週" onclick="moveWeek92(-7)">‹</button><div><span id="weekRange92" aria-live="polite"></span><input type="hidden" id="week92"></div><button type="button" aria-label="翌週" onclick="moveWeek92(7)">›</button></div><button class="plan-link" type="button" onclick="window.openSettings92()">プロフィール設定</button></section>
 <section class="card plan-section"><h2>確定プラン</h2><div id="approved92"></div></section>
 <section class="card plan-section plan-ai"><div class="plan-ai-head"><img src="/static/akio_training.png" alt=""><div><h2>あきおちゃんの提案</h2><p>次のトレーニングを考えてもらおう</p></div></div><div id="draft92"></div><button class="primary-button" data-action92 onclick="action92('generate')">AIに提案してもらう</button><button class="plan-approve" id="approve92" data-action92 onclick="action92('approve')" disabled>承認して確定</button><p id="status92" role="status"></p></section></section>
 </main>
@@ -1319,7 +1319,7 @@ async function backfillPFC(){
 
 
 <script src="/static/training.js?v=920"></script>
-<script src="/static/plan.js?v=923"></script>
+<script src="/static/plan.js?v=924"></script>
 <script>if(new URLSearchParams(location.search).get("tab")==="training")todayPlan92();</script>
 </body>
 </html>
