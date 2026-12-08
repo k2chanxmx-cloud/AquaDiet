@@ -1,13 +1,13 @@
-const CACHE = "aquadiet-pwa-v811";
+const CACHE = "aquadiet-pwa-v813";
 
 const STATIC_ASSETS = [
   "/static/style.css",
   "/static/character.webp",
   "/static/chat-akio.jpg",
-  "/static/icon-192.png",
-  "/static/icon-512.png",
-  "/static/apple-touch-icon.png",
-  "/static/manifest.json"
+  "/static/icon-192.png?v=813",
+  "/static/icon-512.png?v=813",
+  "/static/apple-touch-icon.png?v=813",
+  "/static/manifest.json?v=813"
 ];
 
 self.addEventListener("install", event => {
@@ -22,7 +22,7 @@ self.addEventListener("activate", event => {
     caches.keys().then(names =>
       Promise.all(
         names
-          .filter(name => name !== CACHE)
+          .filter(name => name.startsWith("aquadiet-pwa-") && name !== CACHE)
           .map(name => caches.delete(name))
       )
     )
