@@ -657,13 +657,7 @@ body{
 
       <section class="card"><h2>筋トレ履歴・重量推移</h2><div id="trainingAnalysis"></div><canvas id="trainingChart"></canvas></section>
       <section class="card"><h2>食事・体重履歴</h2><button class="primary-button" onclick="loadHistory();switchTab('historyTab')">履歴を見る</button></section>
-      <section class="coach-card weekly-ai-card">
-        <div class="coach-visual"><h2 class="coach-title">あきおちゃん週間コメント</h2><div class="character-wrap"><img src="/static/akio_calorie.png" alt="あきおちゃん" class="character-silhouette"></div></div><div class="coach-action">
-        <p class="subtle">直近7日分の体重・食事・カロリー・運動をまとめて見てもらいます。</p>
-        <button id="weeklyCommentBtn" class="primary-button" type="button" onclick="generateWeeklyComment()">今週を見てもらう</button>
-        </div><div id="weeklyComment" class="ai-comment-text" aria-live="polite">まだ週間コメントはありません。</div>
-      </section>
-<section class="coach-card"><div class="coach-visual"><h2 class="coach-title">あきおちゃんの週間筋トレ分析</h2><div class="character-wrap"><img src="/static/akio_training.png" alt="あきおちゃん" class="character-silhouette"></div></div><div id="trainingWeeklyComment" class="ai-comment-text" aria-live="polite">まだコメントはありません。</div><div class="coach-action"><button id="trainingWeeklyBtn" class="primary-button" onclick="generateTrainingWeekly()">直近7日間を見てもらう</button></div></section>    </section>
+    </section>
 
     <section id="trainingTab" class="tab-panel">
       <section class="card"><h2>筋トレ記録</h2><p class="subtle">使用した器具だけ選択してください。</p><div id="trainingRows"></div></section>
@@ -1255,29 +1249,6 @@ function renderCalorieAnalysis(rows) {
   });
 }
 
-async function generateWeeklyComment() {
-  const btn = document.getElementById("weeklyCommentBtn");
-  const box = document.getElementById("weeklyComment");
-
-  btn.disabled = true;
-  btn.textContent = "あきおちゃん分析中…";
-  box.textContent = "今週の記録を見てる……";
-
-  try {
-    const res = await fetch("/api/weekly-comment", {method:"POST"});
-    const data = await res.json();
-
-    if (!res.ok) throw new Error(data.error || "weekly AI error");
-
-    box.textContent = data.comment || "今日はうまく週間コメントを作れなかった。";
-  } catch (e) {
-    console.error(e);
-    box.textContent = "週間コメントを作れませんでした。少ししてからもう一度試してみてくれ。";
-  } finally {
-    btn.disabled = false;
-    btn.textContent = "今週を見てもらう";
-  }
-}
 </script>
 
 <script id="pfc-js-v71">
@@ -1340,6 +1311,6 @@ async function backfillPFC(){
 </script>
 
 
-<script src="/static/training.js?v=911"></script>
+<script src="/static/training.js?v=913"></script>
 </body>
 </html>
