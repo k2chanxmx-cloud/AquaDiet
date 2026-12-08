@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
   <link rel="manifest" href="/static/manifest.json?v=813">
-  <link rel="stylesheet" href="/static/style.css?v=911">
+  <link rel="stylesheet" href="/static/style.css?v=922">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style id="coach-layout-v18">
     .coach-card{
@@ -666,7 +666,7 @@ body{
   </main>
 
 <section id="planTab" class="tab-panel"><section class="card"><h2>週間プラン</h2><button onclick="window.openSettings92()">プロフィール設定</button><p>対象週（月曜日）</p><input type="date" id="week92" onchange="this.value=week92(this.value);loadPlan92()"><button onclick="$92('week92').value=shift92($92('week92').value,7);loadPlan92()">翌週</button><button onclick="$92('week92').value=shift92($92('week92').value,-7);loadPlan92()">前週</button><h2>確定プラン</h2><div id="approved92"></div><h2>あきおちゃんの提案</h2><div id="draft92"></div><button class="primary-button" data-action92 onclick="action92('generate')">AIに提案してもらう</button><button class="primary-button" id="approve92" data-action92 onclick="action92('approve')" disabled>承認して確定</button><p id="status92"></p></section></section>
-<dialog id="settings92" style="width:min(90vw,480px);max-height:85vh;overflow:auto;border:1px solid #cce5dd;border-radius:16px;padding:18px"><h2>プロフィール設定</h2><p id="profileStatus92" role="status"></p><p>最新体重：<span id="p92_weight"></span></p><label>身長 cm<input id="p92_height" type="number" step="0.1"></label><label>生年月日<input id="p92_birth" type="date"></label><label>目標体重 kg<input id="p92_goal" type="number" step="0.1"></label><label>目標達成日<input id="p92_deadline" type="date"></label><label>開始日<input id="p92_start" type="date"></label><label>滞在時間（分）<input id="p92_duration" type="number"></label><p>通う曜日</p><div id="days92"></div><p>医療者から許可された種目のみ選択</p><div id="machines92"></div><label>運動制限<textarea id="p92_limits"></textarea></label><button id="profileSave92" class="primary-button" onclick="saveProfile92()" disabled>保存</button><button onclick="$92('settings92').close()">閉じる</button></dialog>
+<dialog id="settings92"><header class="p92-head"><h2>プロフィール設定</h2><button type="button" class="p92-close" aria-label="閉じる" onclick="this.closest('dialog').close()">×</button></header><div class="p92-body"><p id="profileStatus92" role="status"></p><div class="p92-weight">最新体重 <strong id="p92_weight"></strong></div><h3>基本情報・目標</h3><div class="p92-grid"><label>身長（cm）<input id="p92_height" type="number" step="0.1"></label><label>生年月日<input id="p92_birth" type="date" ></label><label>目標体重（kg）<input id="p92_goal" type="number" step="0.1"></label><label>目標達成日<input id="p92_deadline" type="date" ></label><label>ジム開始日<input id="p92_start" type="date" ></label><label>滞在時間（分）<input id="p92_duration" type="number" ></label></div><h3>通う曜日</h3><div id="days92"></div><h3>使用可能な種目</h3><p class="p92-hint">医療者から許可された種目のみ選択してください。</p><div id="machines92"><label><input type="checkbox" data-machine92 value="ショルダープレス"><span>ショルダープレス</span></label><label><input type="checkbox" data-machine92 value="チェストプレス"><span>チェストプレス</span></label><label><input type="checkbox" data-machine92 value="ラットプルダウン"><span>ラットプルダウン</span></label><label><input type="checkbox" data-machine92 value="レッグプレス"><span>レッグプレス</span></label><label><input type="checkbox" data-machine92 value="トレッドミル"><span>トレッドミル</span></label><label><input type="checkbox" data-machine92 value="バイク"><span>バイク</span></label><label><input type="checkbox" data-machine92 value="アダクション"><span>アダクション</span></label><label><input type="checkbox" data-machine92 value="アブダクション"><span>アブダクション</span></label><label><input type="checkbox" data-machine92 value="自宅腹筋"><span>自宅腹筋</span></label></div><label class="p92-limits">運動制限<textarea id="p92_limits" rows="3"></textarea></label></div><footer class="p92-footer"><button id="profileSave92" class="primary-button" onclick="saveProfile92()" disabled>保存</button></footer></dialog>
   <nav class="bottom-nav">
   <button type="button" class="nav-btn active" data-tab="todayTab"><span><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M20 3c-4 0-5 5-5 9h5m0-9v18"/></svg></span>カロリー記録</button>
   <button type="button" class="nav-btn" data-tab="trainingTab"><span><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M4 9l5-5M2 7l5-5M15 20l5-5M17 22l5-5M7 12l5-5M12 17l5-5"/></svg></span>筋トレ記録</button>
@@ -1316,7 +1316,7 @@ async function backfillPFC(){
 
 
 <script src="/static/training.js?v=920"></script>
-<script src="/static/plan.js?v=921"></script>
+<script src="/static/plan.js?v=922"></script>
 <script>if(new URLSearchParams(location.search).get("tab")==="training")todayPlan92();</script>
 </body>
 </html>
