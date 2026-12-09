@@ -12,7 +12,7 @@
   <meta name="theme-color" content="#8ed6a4">
   <title>AquaDiet</title>
   <link rel="manifest" href="/static/manifest.json?v=813">
-  <link rel="stylesheet" href="/static/style.css?v=924">
+  <link rel="stylesheet" href="/static/style.css?v=929">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style id="coach-layout-v18">
     .coach-card{
@@ -659,12 +659,12 @@ body{
       <section class="card"><h2>食事・体重履歴</h2><button class="primary-button" onclick="loadHistory();switchTab('historyTab')">履歴を見る</button></section>
     </section>
 
-    <section id="trainingTab" class="tab-panel"><section class="card"><h2>今日のプラン</h2><div id="todayPlan92"></div><button id="apply92" class="primary-button" onclick="apply92()" disabled>予定を記録欄に反映</button></section>
-      <section class="card"><h2>筋トレ記録</h2><p class="subtle">使用した器具だけ選択してください。</p><div id="trainingRows"></div></section>
+    <section id="trainingTab" class="tab-panel"><section class="card"><h2>今日の確定プラン</h2><p class="subtle">予定は参考です。実際に行った内容だけを下の記録欄に入力してください。</p><div id="todayPlan92"></div><button id="apply92" class="primary-button" onclick="apply92()" disabled>予定を入力欄に下書き</button></section>
+      <section class="card"><h2>筋トレ記録</h2><p class="subtle">実際に行った種目だけチェックして保存してください。予定の下書きはチェックされません。</p><div id="trainingRows"></div></section>
       <section class="card"><h2>筋肉痛</h2><textarea id="trainingSoreness" placeholder="部位・程度など"></textarea><h2>メモ</h2><textarea id="trainingMemo" placeholder="膝の違和感など"></textarea><button id="trainingSave" class="primary-button" onclick="saveTraining()" disabled>記録だけ保存</button><button id="trainingSaveAI" class="primary-button" onclick="saveTraining(true)" disabled>記録保存＋AIコメント生成</button></section>
 <section class="coach-card"><div class="coach-visual"><h2 class="coach-title">あきおちゃんの筋トレ評価</h2><div class="character-wrap"><img src="/static/akio_training.png" alt="あきおちゃん" class="character-silhouette"></div></div><div id="trainingComment" class="ai-comment-text" aria-live="polite">まだコメントはありません。</div></section>    </section>
   <section id="planTab" class="tab-panel">
-<section class="card plan-week"><div class="section-head"><h2>週間トレーニングプラン</h2></div><div class="plan-week-nav"><button type="button" aria-label="前週" onclick="moveWeek92(-7)">‹</button><div><span id="weekRange92" aria-live="polite"></span><input type="hidden" id="week92"></div><button type="button" aria-label="翌週" onclick="moveWeek92(7)">›</button></div><button class="plan-link" type="button" onclick="window.openSettings92()">プロフィール設定</button></section>
+<section class="card plan-week"><div class="section-head"><h2>週間トレーニングプラン</h2></div><div class="plan-week-nav"><button type="button" aria-label="前週" onclick="moveWeek92(-7)">‹</button><div><span id="weekRange92" aria-live="polite"></span><input type="hidden" id="week92"></div><button type="button" aria-label="翌週" onclick="moveWeek92(7)">›</button></div></section>
 <section class="card plan-section"><h2>確定プラン</h2><div id="approved92"></div></section>
 <section class="card plan-section plan-ai"><div class="plan-ai-head"><img src="/static/akio_training.png" alt=""><div><h2>あきおちゃんの提案</h2><p>次のトレーニングを考えてもらおう</p></div></div><div id="draft92"></div><button class="primary-button" data-action92 onclick="action92('generate')">あきおちゃんが提案！</button><button class="plan-approve" id="approve92" data-action92 onclick="action92('approve')" disabled>承認して確定</button><p id="status92" role="status"></p></section></section>
 </main>
@@ -1318,8 +1318,8 @@ async function backfillPFC(){
 </script>
 
 
-<script src="/static/training.js?v=920"></script>
-<script src="/static/plan.js?v=926"></script>
-<script>if(new URLSearchParams(location.search).get("tab")==="training")todayPlan92();</script>
+<script src="/static/training.js?v=929"></script>
+<script src="/static/plan.js?v=929"></script>
+
 </body>
 </html>
