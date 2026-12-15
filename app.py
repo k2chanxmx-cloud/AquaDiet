@@ -191,7 +191,7 @@ PFCは必須。その他の栄養素は不要。
                 model=OPENAI_MODEL,
                 instructions=system,
                 input=json.dumps({"foods": unknown}, ensure_ascii=False),
-                reasoning={"effort": "minimal"},
+                reasoning={"effort": "low"},
                 max_output_tokens=1600,
                 text={
                     "format": {
@@ -689,7 +689,7 @@ def ai_comment():
         model=OPENAI_MODEL,
         instructions=system + AKIO_SHARED_TONE + CALORIE_SCOPE,
         input=json.dumps(summary, ensure_ascii=False),
-        reasoning={"effort": "minimal"},
+        reasoning={"effort": "low"},
         max_output_tokens=3000
     )
     comment = (response.output_text or "").strip()
