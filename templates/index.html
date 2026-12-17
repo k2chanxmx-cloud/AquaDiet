@@ -562,6 +562,15 @@ body{
       </section>
 
       <section class="card">
+        <h2>歩行記録</h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0">
+          <div class="analysis-summary-box"><span>歩数</span><strong id="walkingSteps">—</strong></div>
+          <div class="analysis-summary-box"><span>歩行距離</span><strong id="walkingDistance">—</strong></div>
+        </div>
+        <button type="button" class="primary-button" style="width:100%" onclick="syncWalking()">ヘルスケアと同期</button>
+        <div id="walkingStatus" class="subtle" style="margin-top:8px;text-align:center" aria-live="polite">未同期</div>
+      </section>
+      <section class="card">
         <div class="section-head">
           <h2>🍽️ 食事</h2>
         </div>
@@ -655,6 +664,7 @@ body{
         </div>
       </section>
 
+      <section class="card"><h2>歩数推移</h2><div class="analysis-chart-wrap"><canvas id="walkingChart"></canvas></div><div class="subtle" id="walkingChartStatus"></div></section>
       <section class="card"><h2>筋トレ履歴・重量推移</h2><div id="trainingAnalysis"></div><canvas id="trainingChart"></canvas></section>
       <section class="card"><h2>食事・体重履歴</h2><button class="primary-button" onclick="loadHistory();switchTab('historyTab')">履歴を見る</button></section>
     </section>
@@ -782,6 +792,28 @@ function removeSoreness(i) {
   renderSoreness();
 }
 
+function renderWalking(a) {
+  document.getElementById("walkingSteps").textContent = a ? Number(a.steps).toLocaleString("ja-JP")+" 歩" : "—";
+  document.getElementById("walkingDistance").textContent = a ? Number(a.distance_km).toFixed(2)+" km" : "—";
+  document.getElementById("walkingStatus").textContent = a ? "最終同期："+new Date(a.synced_at).toLocaleString("ja-JP",{timeZone:"Asia/Tokyo"}) : "未同期";
+}
+function syncWalking() {
+  const d = document.getElementById("datePicker").value;
+  if (!d) return;
+  window.location.href = "shortcuts://run-shortcut?name="+encodeURIComponent("AquaDiet歩数同期")+"&input=text&text="+encodeURIComponent(d);
+}
+async function refreshWalking() {
+  const d = document.getElementById("datePicker").value;
+  try {
+    const res = await fetch("/api/walking/"+encodeURIComponent(d), {cache:"no-store"});
+    if (!res.ok) return;
+    const data = await res.json();
+    if (document.getElementById("datePicker").value === d) renderWalking(data.activity);
+  } catch(e) { console.warn("Walking refresh failed",e); }
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden) refreshWalking();});
+window.addEventListener("focus",refreshWalking);
+window.addEventListener("pageshow",refreshWalking);
 async function loadDay() {
   const d = document.getElementById("datePicker").value;
   const res = await fetch(`/api/day/${d}`);
@@ -791,6 +823,7 @@ async function loadDay() {
     return;
   }
   const data = await res.json();
+  renderWalking(data.activity);
   document.getElementById("weight").value = data.daily?.weight ?? "";
   document.getElementById("dailyMemo").value = data.daily?.daily_memo ?? "";
   document.getElementById("aiComment").textContent = data.daily?.ai_comment || "記録したら、今日の様子を見てコメントする。";
@@ -1128,6 +1161,21 @@ loadDay();
 <script id="analysis-js-v701">
 let weightAnalysisChart = null;
 let calorieAnalysisChart = null;
+let walkingChart = null;
+async function loadWalkingChart(range) {
+  const status = document.getElementById("walkingChartStatus");
+  try {
+    const res = await fetch("/api/walking-series?days="+encodeURIComponent(range));
+    if (!res.ok) throw Error("load failed");
+    const data = await res.json();
+    if (walkingChart) walkingChart.destroy();
+    walkingChart = new Chart(document.getElementById("walkingChart"), {
+      type:"bar",data:{labels:data.rows.map(x=>analysisDateLabel(x.date)),datasets:[{label:"歩数",data:data.rows.map(x=>x.steps),backgroundColor:"#78bba5"}]},
+      options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true}},plugins:{legend:{display:false}}}
+    });
+    status.textContent = data.rows.some(x=>x.steps!==null) ? "未同期の日は空欄" : "まだ歩行記録がありません";
+  } catch(e) { status.textContent="歩行記録を取得できません"; }
+}
 
 function analysisDateLabel(value) {
   if (!value) return "";
@@ -1155,6 +1203,7 @@ async function loadAnalysis() {
   loadTrainingAnalysis();
   renderWeightAnalysis(data.weight_series || []);
   renderCalorieAnalysis(data.calorie_series || []);
+  loadWalkingChart(range);
 }
 
 function renderWeeklySummary(week) {
